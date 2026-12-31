@@ -1,7 +1,8 @@
 # Automations
 
 An automation is easier to trust when you can read it, test it, deploy it and remove it on its own. This is how each one is
-built here. The first one is the [TOPdesk Asset Sync](topdesk-asset-sync.md).
+built here. Two examples are the
+[TOPdesk Asset Sync](topdesk-asset-sync.md) and the [TOPdesk Helpdesk Reporting](topdesk-helpdesk-reporting.md).
 
 ## What's in a Folder
 

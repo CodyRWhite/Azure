@@ -439,3 +439,54 @@ Describe "Find-TdAssetByName" {
         { Find-TdAssetByName -Name "SERIAL01-OLD" } | Should -Throw
     }
 }
+
+Describe "Inventory memory units" {
+    # Runs the runbook's own two memory-gb mappings. A Windows agent sends whole GB, a Linux agent bytes.
+    BeforeAll {
+        $path = (Resolve-Path (Join-Path $PSScriptRoot "..\Runbooks\Sync-HelpdeskAssets.ps1")).Path
+        $tree = [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$null, [ref]$null)
+        foreach ($name in "ConvertTo-InventoryMemoryGb", "Get-Attribute") {
+            $definition = $tree.Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }, $true)
+            if ($definition) { . ([scriptblock]::Create($definition.Extent.Text)) }
+        }
+        $script:workstationMapping = [scriptblock]::Create($tree.Find({
+            param($node)
+            $node -is [System.Management.Automation.Language.AssignmentStatementAst] -and $node.Left.Extent.Text -eq '$memoryGb'
+        }, $true).Extent.Text + "; `$memoryGb")
+        $pair = $tree.FindAll({ param($node) $node -is [System.Management.Automation.Language.HashtableAst] }, $true) |
+            ForEach-Object { $_.KeyValuePairs } | Where-Object { $_.Item1.Extent.Text -eq '"memory-gb"' }
+        $script:serverMapping = [scriptblock]::Create($pair.Item2.Extent.Text)
+    }
+
+    It "maps inventory Memory '<memory>' to '<expected>' GB" -ForEach @(
+        @{ memory = "16";          expected = "16" }
+        @{ memory = "512";         expected = "512" }
+        @{ memory = "6144";        expected = "6144" }
+        @{ memory = "16624000000"; expected = "15" }   # Linux bytes, 15.48 GB
+        @{ memory = "4026531840";  expected = "4" }    # Linux bytes, 3.75 GB
+        @{ memory = "2684354560";  expected = "2" }    # 2.5 GB: to even, as the Windows collector rounds
+        @{ memory = "1099511627776"; expected = "1024" }
+    ) {
+        $device = [pscustomobject]@{}; $arcData = $null; $vsMemGb = ""; $azMemGb = ""
+        $inventory = [pscustomobject]@{ Memory = $memory }
+        & $script:serverMapping | Should -BeExactly $expected
+        [string](& $script:workstationMapping) | Should -BeExactly $expected
+    }
+
+    It "falls through to the next source when Memory is '<memory>'" -ForEach @(
+        @{ memory = "" }
+        @{ memory = "0" }
+        @{ memory = "abc" }
+        @{ memory = "-16" }
+        @{ memory = "NaN" }
+        @{ memory = "Infinity" }
+        @{ memory = "1e30" }
+        @{ memory = "9223372036854775807" }
+    ) {
+        # A bad value must also never throw: one row would stop the whole sync.
+        $device = [pscustomobject]@{}; $arcData = [pscustomobject]@{ memoryGb = "32" }; $vsMemGb = ""; $azMemGb = ""
+        $inventory = [pscustomobject]@{ Memory = $memory }
+        & $script:serverMapping | Should -BeExactly "32"
+        & $script:workstationMapping | Should -BeIn @($null, 0)
+    }
+}

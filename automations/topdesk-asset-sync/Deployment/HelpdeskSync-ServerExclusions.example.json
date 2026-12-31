@@ -1,9 +1,9 @@
 {
   "exclude": [
-    "EXAMPLE-SRV-01",
-    "EXAMPLE-SRV-02"
+    "example-srv-01",
+    "example-srv-02"
   ],
   "acceptMissing": [
-    "EXAMPLE-PLATFORM-01"
+    "example-platform-01"
   ]
 }

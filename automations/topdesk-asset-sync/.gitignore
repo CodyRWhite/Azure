@@ -1,5 +1,6 @@
 # The filled-in configuration, and what the migration scripts write: real asset data
 Deployment/sync-config.json
 Deployment/HelpdeskSync-ServerExclusions.json
+Deployment/esxi-host-tags.json
 topdesk-migration-manifest.json
 snapshots/

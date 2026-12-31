@@ -2,7 +2,7 @@
   "name": "Azure",
   "tagline": "Automations and Log Analytics, kept as code in one place.",
   "introduction": "{name} is one repository for Azure work, so there's a single place to look. Each piece stands on its own: it comes with its own notes and tests, and you deploy only what you need.",
-  "notice": "**The repository is new.** The first automation is the [TOPdesk Asset Sync](topdesk-asset-sync.md), which hasn't been tried on a live environment yet. The first queries are planned.",
+  "notice": "**The repository is new.** The automations here haven't been tried on a live environment yet. The first queries are planned.",
   "banner": "docs/images/wiki/banner.svg",
   "start": [
     {
@@ -46,6 +46,13 @@
       "group": "Deploy",
       "icon": "docs/images/wiki/topdesk-asset-sync.svg",
       "summary": "From the Deploy to Azure button to a nightly sync of your devices and servers."
+    },
+    {
+      "title": "TOPdesk Helpdesk Reporting",
+      "file": "docs/topdesk-helpdesk-reporting.md",
+      "group": "Deploy",
+      "icon": "docs/images/wiki/topdesk-helpdesk-reporting.svg",
+      "summary": "From the Deploy to Azure button to monthly service desk reports in SharePoint."
     },
     {
       "title": "Working Safely",
