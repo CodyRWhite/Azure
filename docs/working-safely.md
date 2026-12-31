@@ -40,5 +40,5 @@ Some IDs are public and the same for everybody, such as those of the built-in Az
 Every change comes by pull request, and it's merged when the checks pass. Dependabot proposes updates to the GitHub Actions
 used here once a week.
 
-**Planned:** GitHub will enforce this. The rules are ready in `.github/rulesets/`, but they aren't switched on yet. Once they
-are, nobody can push straight to `main`, rewrite it or delete it, and version tags can't be moved or deleted.
+**GitHub enforces this.** Nobody can push straight to `main`, rewrite it or delete it, and version tags can't be moved or
+deleted. The rules are kept in `.github/rulesets/`.
