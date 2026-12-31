@@ -16,8 +16,8 @@ the first devices, and then to the rest.
 > can run code on every device. Start with one test device, and do **not** skip the pilot.
 
 > [!NOTE]
-> **Not tried on a live environment yet.** The tests run offline with made-up data. The button, the scripts and the steps below
-> haven't been run against a real Azure or Intune environment.
+> **In use, with recent changes.** This tool runs in a live environment. This version has changes that were only tested offline, and the
+> Deploy to Azure button is new. Start with one test device.
 
 ## What It Collects
 

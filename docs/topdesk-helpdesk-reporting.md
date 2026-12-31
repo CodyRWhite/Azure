@@ -18,8 +18,8 @@ button to a monthly schedule.
 > somebody who knows the team can often tell who is who. Read [Privacy First](#privacy-first) before you publish anything.
 
 > [!NOTE]
-> **Not tried on a live environment yet.** The tests use made-up tickets. This version of the runbook, the button and the steps
-> below haven't been run against a real Azure, SharePoint or TOPdesk environment.
+> **In use, with recent changes.** This tool runs in a live environment. This version has changes that were only tested offline, and the
+> Deploy to Azure button is new. Start with the dry run.
 
 ## Privacy First
 

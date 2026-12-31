@@ -28,8 +28,8 @@ Each piece stands on its own: it comes with its own notes and tests, and you dep
 ## Status
 
 > [!NOTE]
-> **The repository is new.** The versions published here, the buttons and the steps in the guides haven't been run against a
-> real environment yet. The tests run offline with made-up data.
+> **In use, with recent changes.** These tools run in a live environment. The versions published here have changes that were only
+> tested offline, and the Deploy to Azure buttons are new. Start with the dry run or a test device.
 
 KQL queries and alert rules are planned: the first query isn't written yet.
 
