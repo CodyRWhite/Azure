@@ -1,0 +1,16 @@
+name: Something else
+description: An idea, a question, or a problem with the docs.
+body:
+  - type: textarea
+    id: about
+    attributes:
+      label: What is it about
+      description: Name the tool or the guide if there is one. Leave out real IDs and names, because this page is public.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What should be different
+    validations:
+      required: true

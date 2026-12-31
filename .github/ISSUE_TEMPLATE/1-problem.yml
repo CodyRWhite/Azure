@@ -1,0 +1,38 @@
+name: Problem
+description: A script, a button or a guide doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Thanks for helping! This page is public. Leave out tenant, subscription, workspace and object IDs, and also keys,
+        passwords, and the names of people, devices and companies. Check pictures and logs too.
+  - type: input
+    id: script
+    attributes:
+      label: Tool and script
+      description: For example TOPdesk Asset Sync, Sync-HelpdeskAssets.ps1. For a guide, its name and the step.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      description: The commit or the date you got it, the PowerShell version from $PSVersionTable.PSVersion, and where it runs.
+      placeholder: Commit 1a2b3c4, PowerShell 7.4.6, Azure Automation
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do
+      description: The command with its parameters, or the steps. Was it a dry run or a real one?
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened
+      description: What did you expect, and what do you see? Copy the text of the message, without real IDs and names.
+    validations:
+      required: true

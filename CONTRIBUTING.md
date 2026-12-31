@@ -10,5 +10,9 @@ are the exception: please report those [in private](SECURITY.md).
    `pwsh tools/run_powershell_tests.ps1` runs all of them, with PowerShell 7 and Pester 5.
 3. **Open a pull request** into `main`. Say what changes and how you tried it.
 
+**The templates are checked.** Issues and pull requests need text under each heading. Tick each line of the checklist, or write
+`(n/a: reason)` after it. A comment says what is still missing, and an edit runs the check again. An incomplete issue
+closes after 14 days without an answer.
+
 It's ready to merge when the checks pass and all comments are settled. [Working Safely](docs/working-safely.md) says what the
 checks look for and what must **never** be committed.
