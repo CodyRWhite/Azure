@@ -2,7 +2,7 @@
   "name": "Azure",
   "tagline": "Automations and Log Analytics, kept as code in one place.",
   "introduction": "{name} is one repository for Azure work, so there's a single place to look. Each piece stands on its own: it comes with its own notes and tests, and you deploy only what you need.",
-  "notice": "**The repository is new.** The layout and the checks are in place. The first automations and queries are planned.",
+  "notice": "**The repository is new.** The first automation is the [TOPdesk Asset Sync](topdesk-asset-sync.md), which hasn't been tried on a live environment yet. The first queries are planned.",
   "banner": "docs/images/wiki/banner.svg",
   "start": [
     {
@@ -39,6 +39,13 @@
       "group": "Build",
       "icon": "docs/images/wiki/log-analytics.svg",
       "summary": "Queries, alert rules and workbooks as code."
+    },
+    {
+      "title": "TOPdesk Asset Sync",
+      "file": "docs/topdesk-asset-sync.md",
+      "group": "Deploy",
+      "icon": "docs/images/wiki/topdesk-asset-sync.svg",
+      "summary": "From the Deploy to Azure button to a nightly sync of your devices and servers."
     },
     {
       "title": "Working Safely",

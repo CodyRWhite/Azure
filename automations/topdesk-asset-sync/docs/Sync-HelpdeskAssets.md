@@ -1,4 +1,4 @@
-# How Sync-HelpdeskAssets works
+# How Sync-HelpdeskAssets Works
 
 Setup, configuration and parameters are in the [README](../README.md).
 
@@ -13,7 +13,7 @@ Setup, configuration and parameters are in the [README](../README.md).
 7. Creates or updates each asset, unarchives it if needed, and links the user.
 8. Archives active assets the run did not see, within the caps.
 
-## Which template a device gets
+## Which Template a Device Gets
 
 The first source with an answer wins:
 
@@ -26,7 +26,7 @@ Every device that reaches step 4 is named in a warning. Windows devices that mat
 their own warning, because a laptop among them lands on the wrong template. When you add a pattern, add
 a row to the tests. Macs usually reach step 4.
 
-## Template conflicts
+## Template Conflicts
 
 If the Asset ID is held by an asset on another template, the runbook corrects it when all of these hold:
 
@@ -76,7 +76,7 @@ part), names matching `excludedServerNamePatterns`, and the `exclude` list.
 `parent-host` for Azure Local is the cluster, because Azure does not publish which node runs a guest.
 Clusters are matched on the first characters of the hostname.
 
-## Archive caps
+## Archive Caps
 
 | Template | Cap | Reason |
 |---|---|---|
@@ -89,7 +89,7 @@ upstream failure that makes live devices look absent. The server part also stops
 platform source returns nothing, since Resource Graph returns no rows, not an error, when `Reader` is
 missing.
 
-## API behaviours worth knowing
+## API Behaviors Worth Knowing
 
 - TOPdesk asset responses use a vendor content type, so PowerShell returns bytes, not text.
 - An update needs the asset's own current `@etag`, written as `yyyy-MM-ddTHH:mm:ss.fff`. The response

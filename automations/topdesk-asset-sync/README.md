@@ -1,6 +1,6 @@
-# TOPdesk asset sync
+# TOPdesk Asset Sync
 
-An Azure Automation runbook (PowerShell 7.2) that keeps TOPdesk assets in step with Microsoft
+An Azure Automation runbook (PowerShell 7.4) that keeps TOPdesk assets in step with Microsoft
 Intune (laptops, desktops, Macs, phones) and with server platforms (Azure VMs, Azure Arc, Azure
 Local, Arc-connected vCenter). It uses the TOPdesk Asset Management REST API, not CSV import, so
 every device has a visible outcome in the job output. Two manual scripts fix assets that sit on the
@@ -10,6 +10,7 @@ wrong template.
 |---|---|
 | `Runbooks/Sync-HelpdeskAssets.ps1` | The sync |
 | `Migration/` | Manual scripts for assets on the wrong template, with their own README |
+| `Deployment/azuredeploy.json` | The template behind the Deploy to Azure button |
 | `Deployment/sync-config.example.json` | The one configuration file; every environment value is here |
 | `Deployment/HelpdeskSync-ServerExclusions.example.json` | Optional server lists |
 | `Tests/` | Pester 5+ tests; no live calls |
@@ -19,9 +20,16 @@ wrong template.
 > does not see is archived, within a per-template cap. If those templates also hold assets that
 > Intune or Azure does not know, run with `SkipArchivePass` until you have dealt with them.
 
+[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FCodyRWhite%2FAzure%2Fmain%2Fautomations%2Ftopdesk-asset-sync%2FDeployment%2Fazuredeploy.json)
+
+Read the [deployment guide](../../docs/topdesk-asset-sync.md) before you press it.
+
 ## Prerequisites
 
-- An Azure Automation account with a system-assigned managed identity and the PowerShell 7.2 runtime.
+The button creates the Azure resources and roles in this list. The rest stays with you.
+
+- An Azure Automation account with a system-assigned managed identity and the PowerShell 7.4 runtime.
+  Azure no longer supports 7.2, which the runbook was written for.
 - Modules in that runtime: `Microsoft.Graph.Authentication`, plus the bundled Az modules
   (`Az.Accounts`, `Az.OperationalInsights`, `Az.KeyVault`). Importing newer standalone Az modules on
   top of the bundled set can break `Connect-AzAccount`.
@@ -43,7 +51,8 @@ wrong template.
 
 ## Configuration
 
-Copy `Deployment/sync-config.example.json`, replace every placeholder, and store the JSON text in an
+The Deploy to Azure button writes these settings from its form. To write them by hand instead, copy
+`Deployment/sync-config.example.json`, replace every placeholder, and store the JSON text in an
 Automation variable named `HelpdeskSync-Config`. The migration scripts read the same JSON from
 `Deployment/sync-config.json` (or `-ConfigPath`); do not commit that file. Both stop with the list of
 offending settings while a value is missing or a placeholder remains.
@@ -66,13 +75,13 @@ offending settings while a value is missing or a placeholder remains.
 Settings that stay in the script, near the top: archive caps per template (`$archiveCapByTemplate`),
 fields never written (`$protectedFields`) and laptop model patterns (`$laptopModelPatterns`).
 
-### Optional server lists
+### Optional Server Lists
 
 An Automation variable `HelpdeskSync-ServerExclusions` holds two arrays of short host names. `exclude`:
 servers managed elsewhere, neither synced nor archived. `acceptMissing`: synced, but left out of the
 missing-field counts.
 
-## Log Analytics columns
+## Log Analytics Columns
 
 The tables come from an inventory agent that is not included. Column names are fixed in the script;
 if yours differ, rename them in the two queries with `project-rename`. The newest row per device from
@@ -97,14 +106,14 @@ holds before the first run and add any missing value.
 The runbook stops if the workstation table returns no rows. A missing server table only means less
 detail on servers.
 
-## Resource tags
+## Resource Tags
 
 | Resource | Tags | Use |
 |---|---|---|
 | Azure VMs, Arc machines | `City`, `Datacenter` | Site |
 | Arc-connected ESXi hosts | `SerialNumber`, `Make`, `Model`, `CpuModel`, `CpuCores`, `MemoryGB` | Hardware identity, which Azure does not report for these hosts. An untagged host is not synced |
 
-## Template fields
+## Template Fields
 
 The script writes the field IDs below. **A field your template does not have is dropped silently**, so
 compare this list with `GET /tas/api/assetmgmt/templates/{id}` first and rename keys in the two
@@ -121,18 +130,12 @@ compare this list with `GET /tas/api/assetmgmt/templates/{id}` first and rename 
 `site` is only filled when empty. When an asset is replaced because it was on the wrong template, the
 purchase, warranty, tag and site values are copied to the new one.
 
-## First run
+## First Run
 
-1. Run the tests: `Invoke-Pester ./Tests`.
-2. Import the runbook as PowerShell 7.2, create the variables and grant the permissions. Use a TOPdesk
-   test environment first if you have one.
-3. Start it with `WhatIfMode = true`. **The default is `false`, which writes.** A dry run reads
-   everything and lists what would be archived.
-4. Check the counts per template, the conflicts, the model-pattern warnings and the archive list.
-5. Run with `SkipArchivePass = true`, `SkipServers = true` and `MaxTemplateCorrections = 0`, and check
-   some assets in TOPdesk.
-6. Turn on servers, corrections and archiving one at a time, with a dry run before each.
-7. Schedule it nightly.
+Run the tests with `Invoke-Pester ./Tests`, then follow the [deployment guide](../../docs/topdesk-asset-sync.md). It takes you
+from the prerequisites through a dry run to a nightly schedule.
+
+> **The default of `WhatIfMode` is `false`, which writes.** Set it yourself on every start and schedule.
 
 ## Parameters
 
@@ -145,7 +148,7 @@ purchase, warranty, tag and site values are copied to the new one.
 | `SkipServers` | `false` | Leave out the server sync. Every server then counts as absent and only the Server cap stops them being archived, so use `SkipArchivePass` with it |
 | `MaxTemplateCorrections` | `10` | Wrong-template assets fixed per run; `0` turns this off |
 
-## Known limits
+## Known Limits
 
 - Asset IDs are serial numbers. Devices with a placeholder serial are reported and skipped.
 - Personally owned Android devices expose no serial, so they are keyed on the Intune device ID. A
@@ -154,5 +157,6 @@ purchase, warranty, tag and site values are copied to the new one.
   how many are archived, but a small source in a large estate can stay under it.
 - If a person lookup returns someone without an exact email match, the first result is linked.
 - `Migration/` and the runbook use public Azure endpoints; sovereign clouds need changes.
-- The tests cover configuration, model patterns and template correction. Collection, server matching
+- This version has not been run against a live environment, and neither has the Deploy to Azure button.
+- The tests cover the structure of the Azure template, configuration, model patterns and template correction. Collection, server matching
   and the archive pass have no automated tests.

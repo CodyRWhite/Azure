@@ -3,7 +3,7 @@
 Manual scripts for assets that were created on the wrong TOPdesk template. They are not scheduled. The
 runbook fixes most Intune cases itself; use these for the rest or for a large batch.
 
-## Why they exist
+## Why They Exist
 
 TOPdesk cannot move an asset between templates. The API answers a changed `type_id` with:
 

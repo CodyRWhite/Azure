@@ -1,0 +1,563 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "description": "Deploys the TOPdesk asset sync with everything it needs in Azure. It starts and schedules nothing."
+  },
+  "parameters": {
+    "resourceGroupName": {
+      "type": "string",
+      "defaultValue": "rg-topdesk-asset-sync",
+      "metadata": {
+        "description": "Resource group for everything below. It is created if it doesn't exist."
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[deployment().location]",
+      "metadata": {
+        "description": "Azure region for the new resources."
+      }
+    },
+    "automationAccountName": {
+      "type": "string",
+      "defaultValue": "aa-topdesk-asset-sync",
+      "metadata": {
+        "description": "Automation account to create."
+      }
+    },
+    "keyVaultName": {
+      "type": "string",
+      "defaultValue": "[format('kv-td-{0}', uniqueString(subscription().id, parameters('resourceGroupName')))]",
+      "minLength": 3,
+      "maxLength": 24,
+      "metadata": {
+        "description": "Key Vault to create. The name must be free in all of Azure."
+      }
+    },
+    "existingWorkspaceResourceId": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Resource ID of the Log Analytics workspace that holds your hardware inventory. Leave it empty to create a new, empty workspace."
+      }
+    },
+    "newWorkspaceName": {
+      "type": "string",
+      "defaultValue": "log-topdesk-asset-sync",
+      "metadata": {
+        "description": "Name of the new workspace. Not used when you give an existing one."
+      }
+    },
+    "topDeskUrl": {
+      "type": "string",
+      "metadata": {
+        "description": "Address of your TOPdesk, such as https://helpdesk.example.com, without a path."
+      }
+    },
+    "topDeskLoginName": {
+      "type": "securestring",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Login name of the TOPdesk operator for this sync. Leave it empty on a later deployment to keep the stored one."
+      }
+    },
+    "topDeskApplicationPassword": {
+      "type": "securestring",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Application password of that operator, not its normal password. Leave it empty on a later deployment to keep the stored one."
+      }
+    },
+    "workstationTable": {
+      "type": "string",
+      "metadata": {
+        "description": "Log Analytics table with the hardware inventory of workstations, such as WorkstationInventory_CL."
+      }
+    },
+    "serverTable": {
+      "type": "string",
+      "metadata": {
+        "description": "Log Analytics table with the hardware inventory of servers, such as ServerInventory_CL."
+      }
+    },
+    "laptopTemplateId": {
+      "type": "string",
+      "metadata": {
+        "description": "ID of the TOPdesk asset template for laptops. GET /tas/api/assetmgmt/templates lists the IDs."
+      }
+    },
+    "workstationTemplateId": {
+      "type": "string",
+      "metadata": {
+        "description": "ID of the TOPdesk asset template for workstations."
+      }
+    },
+    "mobileDeviceTemplateId": {
+      "type": "string",
+      "metadata": {
+        "description": "ID of the TOPdesk asset template for mobile devices."
+      }
+    },
+    "serverTemplateId": {
+      "type": "string",
+      "metadata": {
+        "description": "ID of the TOPdesk asset template for servers."
+      }
+    },
+    "archivingReason": {
+      "type": "string",
+      "defaultValue": "No longer valid",
+      "metadata": {
+        "description": "Archiving reason. It must match a name in your TOPdesk."
+      }
+    },
+    "workstationDeviceCategories": {
+      "type": "array",
+      "minLength": 1,
+      "metadata": {
+        "description": "Intune device categories to sync, such as [\"Laptops\", \"Desktops\"]. Windows devices in other categories are left out."
+      }
+    },
+    "excludedSubscriptionIds": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "IDs of subscriptions whose machines must not become assets."
+      }
+    },
+    "excludedServerNamePatterns": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "Wildcards for server names to leave out, such as [\"pool-*\"]."
+      }
+    },
+    "sites": {
+      "type": "object",
+      "defaultValue": {
+        "azureVmSite": "",
+        "aliases": {},
+        "hostnamePrefixes": {},
+        "clusterPrefixLength": 4
+      },
+      "metadata": {
+        "description": "How machines map to your TOPdesk sites. The README explains each part."
+      }
+    },
+    "runbookUri": {
+      "type": "string",
+      "defaultValue": "https://raw.githubusercontent.com/CodyRWhite/Azure/main/automations/topdesk-asset-sync/Runbooks/Sync-HelpdeskAssets.ps1",
+      "metadata": {
+        "description": "Address of the runbook. Change it only if you use your own copy."
+      }
+    }
+  },
+  "variables": {
+    "reader": "acdd72a7-3385-48ef-bd42-f606fba81ae7"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Resources/resourceGroups",
+      "apiVersion": "2022-09-01",
+      "name": "[parameters('resourceGroupName')]",
+      "location": "[parameters('location')]"
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "topdesk-asset-sync",
+      "resourceGroup": "[parameters('resourceGroupName')]",
+      "dependsOn": [
+        "[subscriptionResourceId('Microsoft.Resources/resourceGroups', parameters('resourceGroupName'))]"
+      ],
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "automationAccountName": {
+            "value": "[parameters('automationAccountName')]"
+          },
+          "keyVaultName": {
+            "value": "[parameters('keyVaultName')]"
+          },
+          "existingWorkspaceResourceId": {
+            "value": "[parameters('existingWorkspaceResourceId')]"
+          },
+          "newWorkspaceName": {
+            "value": "[parameters('newWorkspaceName')]"
+          },
+          "topDeskUrl": {
+            "value": "[parameters('topDeskUrl')]"
+          },
+          "topDeskLoginName": {
+            "value": "[parameters('topDeskLoginName')]"
+          },
+          "topDeskApplicationPassword": {
+            "value": "[parameters('topDeskApplicationPassword')]"
+          },
+          "workstationTable": {
+            "value": "[parameters('workstationTable')]"
+          },
+          "serverTable": {
+            "value": "[parameters('serverTable')]"
+          },
+          "laptopTemplateId": {
+            "value": "[parameters('laptopTemplateId')]"
+          },
+          "workstationTemplateId": {
+            "value": "[parameters('workstationTemplateId')]"
+          },
+          "mobileDeviceTemplateId": {
+            "value": "[parameters('mobileDeviceTemplateId')]"
+          },
+          "serverTemplateId": {
+            "value": "[parameters('serverTemplateId')]"
+          },
+          "archivingReason": {
+            "value": "[parameters('archivingReason')]"
+          },
+          "workstationDeviceCategories": {
+            "value": "[parameters('workstationDeviceCategories')]"
+          },
+          "excludedSubscriptionIds": {
+            "value": "[parameters('excludedSubscriptionIds')]"
+          },
+          "excludedServerNamePatterns": {
+            "value": "[parameters('excludedServerNamePatterns')]"
+          },
+          "sites": {
+            "value": "[parameters('sites')]"
+          },
+          "runbookUri": {
+            "value": "[parameters('runbookUri')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "parameters": {
+            "location": {
+              "type": "string"
+            },
+            "automationAccountName": {
+              "type": "string"
+            },
+            "keyVaultName": {
+              "type": "string"
+            },
+            "existingWorkspaceResourceId": {
+              "type": "string"
+            },
+            "newWorkspaceName": {
+              "type": "string"
+            },
+            "topDeskUrl": {
+              "type": "string"
+            },
+            "topDeskLoginName": {
+              "type": "securestring"
+            },
+            "topDeskApplicationPassword": {
+              "type": "securestring"
+            },
+            "workstationTable": {
+              "type": "string"
+            },
+            "serverTable": {
+              "type": "string"
+            },
+            "laptopTemplateId": {
+              "type": "string"
+            },
+            "workstationTemplateId": {
+              "type": "string"
+            },
+            "mobileDeviceTemplateId": {
+              "type": "string"
+            },
+            "serverTemplateId": {
+              "type": "string"
+            },
+            "archivingReason": {
+              "type": "string"
+            },
+            "workstationDeviceCategories": {
+              "type": "array"
+            },
+            "excludedSubscriptionIds": {
+              "type": "array"
+            },
+            "excludedServerNamePatterns": {
+              "type": "array"
+            },
+            "sites": {
+              "type": "object"
+            },
+            "runbookUri": {
+              "type": "string"
+            }
+          },
+          "variables": {
+            "runtimeName": "HelpdeskSync-PowerShell-74",
+            "graphModule": "Microsoft.Graph.Authentication",
+            "graphModuleVersion": "2.42.0",
+            "keyVaultSecretsUser": "4633458b-17de-408a-b874-0445c86b69e6",
+            "logAnalyticsReader": "73c42c96-874c-492b-b04d-ab87d138a893"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Automation/automationAccounts",
+              "apiVersion": "2024-10-23",
+              "name": "[parameters('automationAccountName')]",
+              "location": "[parameters('location')]",
+              "identity": {
+                "type": "SystemAssigned"
+              },
+              "properties": {
+                "sku": {
+                  "name": "Basic"
+                }
+              }
+            },
+            {
+              "type": "Microsoft.KeyVault/vaults",
+              "apiVersion": "2023-07-01",
+              "name": "[parameters('keyVaultName')]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "tenantId": "[subscription().tenantId]",
+                "sku": {
+                  "family": "A",
+                  "name": "standard"
+                },
+                "enableRbacAuthorization": true
+              }
+            },
+            {
+              "condition": "[not(empty(parameters('topDeskLoginName')))]",
+              "type": "Microsoft.KeyVault/vaults/secrets",
+              "apiVersion": "2023-07-01",
+              "name": "[format('{0}/{1}', parameters('keyVaultName'), 'TopDeskApiUserName')]",
+              "dependsOn": [
+                "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]"
+              ],
+              "properties": {
+                "value": "[parameters('topDeskLoginName')]"
+              }
+            },
+            {
+              "condition": "[not(empty(parameters('topDeskApplicationPassword')))]",
+              "type": "Microsoft.KeyVault/vaults/secrets",
+              "apiVersion": "2023-07-01",
+              "name": "[format('{0}/{1}', parameters('keyVaultName'), 'TopDeskApiPassword')]",
+              "dependsOn": [
+                "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]"
+              ],
+              "properties": {
+                "value": "[parameters('topDeskApplicationPassword')]"
+              }
+            },
+            {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]",
+              "name": "[guid(resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName')), resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName')), variables('keyVaultSecretsUser'))]",
+              "dependsOn": [
+                "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]",
+                "[resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName'))]"
+              ],
+              "properties": {
+                "principalId": "[reference(resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName')), '2024-10-23', 'Full').identity.principalId]",
+                "principalType": "ServicePrincipal",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('keyVaultSecretsUser'))]"
+              }
+            },
+            {
+              "condition": "[empty(parameters('existingWorkspaceResourceId'))]",
+              "type": "Microsoft.OperationalInsights/workspaces",
+              "apiVersion": "2023-09-01",
+              "name": "[parameters('newWorkspaceName')]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "sku": {
+                  "name": "PerGB2018"
+                },
+                "retentionInDays": 30
+              }
+            },
+            {
+              "condition": "[empty(parameters('existingWorkspaceResourceId'))]",
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('newWorkspaceName'))]",
+              "name": "[guid(resourceId('Microsoft.OperationalInsights/workspaces', parameters('newWorkspaceName')), resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName')), variables('logAnalyticsReader'))]",
+              "dependsOn": [
+                "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('newWorkspaceName'))]",
+                "[resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName'))]"
+              ],
+              "properties": {
+                "principalId": "[reference(resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName')), '2024-10-23', 'Full').identity.principalId]",
+                "principalType": "ServicePrincipal",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('logAnalyticsReader'))]"
+              }
+            },
+            {
+              "type": "Microsoft.Automation/automationAccounts/runtimeEnvironments",
+              "apiVersion": "2024-10-23",
+              "name": "[format('{0}/{1}', parameters('automationAccountName'), variables('runtimeName'))]",
+              "location": "[parameters('location')]",
+              "dependsOn": [
+                "[resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName'))]"
+              ],
+              "properties": {
+                "description": "PowerShell for the TOPdesk asset sync",
+                "runtime": {
+                  "language": "PowerShell",
+                  "version": "7.4"
+                },
+                "defaultPackages": {
+                  "Az": "12.3.0"
+                }
+              }
+            },
+            {
+              "type": "Microsoft.Automation/automationAccounts/runtimeEnvironments/packages",
+              "apiVersion": "2024-10-23",
+              "name": "[format('{0}/{1}/{2}', parameters('automationAccountName'), variables('runtimeName'), variables('graphModule'))]",
+              "dependsOn": [
+                "[resourceId('Microsoft.Automation/automationAccounts/runtimeEnvironments', parameters('automationAccountName'), variables('runtimeName'))]"
+              ],
+              "properties": {
+                "contentLink": {
+                  "uri": "[format('https://www.powershellgallery.com/api/v2/package/{0}/{1}', variables('graphModule'), variables('graphModuleVersion'))]"
+                }
+              }
+            },
+            {
+              "type": "Microsoft.Automation/automationAccounts/variables",
+              "apiVersion": "2024-10-23",
+              "name": "[format('{0}/HelpdeskSync-Config', parameters('automationAccountName'))]",
+              "dependsOn": [
+                "[resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName'))]",
+                "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('newWorkspaceName'))]"
+              ],
+              "properties": {
+                "description": "Settings of the TOPdesk asset sync, as JSON text",
+                "isEncrypted": false,
+                "value": "[substring(string(createArray(string(createObject('topDeskUrl', parameters('topDeskUrl'), 'keyVaultName', parameters('keyVaultName'), 'secretNames', createObject('userName', 'TopDeskApiUserName', 'password', 'TopDeskApiPassword'), 'logAnalytics', createObject('workspaceId', reference(if(empty(parameters('existingWorkspaceResourceId')), resourceId('Microsoft.OperationalInsights/workspaces', parameters('newWorkspaceName')), parameters('existingWorkspaceResourceId')), '2023-09-01').customerId, 'subscriptionId', split(if(empty(parameters('existingWorkspaceResourceId')), resourceId('Microsoft.OperationalInsights/workspaces', parameters('newWorkspaceName')), parameters('existingWorkspaceResourceId')), '/')[2], 'workstationTable', parameters('workstationTable'), 'serverTable', parameters('serverTable')), 'templateIds', createObject('Laptop', parameters('laptopTemplateId'), 'Workstation', parameters('workstationTemplateId'), 'MobileDevice', parameters('mobileDeviceTemplateId'), 'Server', parameters('serverTemplateId'), 'VirtualServer', ''), 'archivingReason', parameters('archivingReason'), 'workstationDeviceCategories', parameters('workstationDeviceCategories'), 'excludedSubscriptionIds', parameters('excludedSubscriptionIds'), 'excludedServerNamePatterns', parameters('excludedServerNamePatterns'), 'sites', parameters('sites'))))), 1, sub(length(string(createArray(string(createObject('topDeskUrl', parameters('topDeskUrl'), 'keyVaultName', parameters('keyVaultName'), 'secretNames', createObject('userName', 'TopDeskApiUserName', 'password', 'TopDeskApiPassword'), 'logAnalytics', createObject('workspaceId', reference(if(empty(parameters('existingWorkspaceResourceId')), resourceId('Microsoft.OperationalInsights/workspaces', parameters('newWorkspaceName')), parameters('existingWorkspaceResourceId')), '2023-09-01').customerId, 'subscriptionId', split(if(empty(parameters('existingWorkspaceResourceId')), resourceId('Microsoft.OperationalInsights/workspaces', parameters('newWorkspaceName')), parameters('existingWorkspaceResourceId')), '/')[2], 'workstationTable', parameters('workstationTable'), 'serverTable', parameters('serverTable')), 'templateIds', createObject('Laptop', parameters('laptopTemplateId'), 'Workstation', parameters('workstationTemplateId'), 'MobileDevice', parameters('mobileDeviceTemplateId'), 'Server', parameters('serverTemplateId'), 'VirtualServer', ''), 'archivingReason', parameters('archivingReason'), 'workstationDeviceCategories', parameters('workstationDeviceCategories'), 'excludedSubscriptionIds', parameters('excludedSubscriptionIds'), 'excludedServerNamePatterns', parameters('excludedServerNamePatterns'), 'sites', parameters('sites')))))), 2))]"
+              }
+            },
+            {
+              "type": "Microsoft.Automation/automationAccounts/runbooks",
+              "apiVersion": "2024-10-23",
+              "name": "[format('{0}/Sync-HelpdeskAssets', parameters('automationAccountName'))]",
+              "location": "[parameters('location')]",
+              "dependsOn": [
+                "[resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName'))]",
+                "[resourceId('Microsoft.Automation/automationAccounts/runtimeEnvironments', parameters('automationAccountName'), variables('runtimeName'))]",
+                "[resourceId('Microsoft.Automation/automationAccounts/runtimeEnvironments/packages', parameters('automationAccountName'), variables('runtimeName'), variables('graphModule'))]"
+              ],
+              "properties": {
+                "description": "Keeps TOPdesk assets in step with Intune, Azure, Azure Arc and vCenter.",
+                "runbookType": "PowerShell",
+                "runtimeEnvironment": "[variables('runtimeName')]",
+                "logProgress": false,
+                "logVerbose": false,
+                "publishContentLink": {
+                  "uri": "[parameters('runbookUri')]"
+                }
+              }
+            }
+          ],
+          "outputs": {
+            "principalId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName')), '2024-10-23', 'Full').identity.principalId]"
+            }
+          }
+        }
+      }
+    },
+    {
+      "condition": "[not(empty(parameters('existingWorkspaceResourceId')))]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "topdesk-asset-sync-workspace-role",
+      "subscriptionId": "[if(empty(parameters('existingWorkspaceResourceId')), subscription().subscriptionId, split(parameters('existingWorkspaceResourceId'), '/')[2])]",
+      "resourceGroup": "[if(empty(parameters('existingWorkspaceResourceId')), parameters('resourceGroupName'), split(parameters('existingWorkspaceResourceId'), '/')[4])]",
+      "dependsOn": [
+        "[extensionResourceId(subscriptionResourceId('Microsoft.Resources/resourceGroups', parameters('resourceGroupName')), 'Microsoft.Resources/deployments', 'topdesk-asset-sync')]"
+      ],
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "workspaceId": {
+            "value": "[parameters('existingWorkspaceResourceId')]"
+          },
+          "principalId": {
+            "value": "[reference(extensionResourceId(subscriptionResourceId('Microsoft.Resources/resourceGroups', parameters('resourceGroupName')), 'Microsoft.Resources/deployments', 'topdesk-asset-sync')).outputs.principalId.value]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "parameters": {
+            "workspaceId": {
+              "type": "string"
+            },
+            "principalId": {
+              "type": "string"
+            }
+          },
+          "variables": {
+            "logAnalyticsReader": "73c42c96-874c-492b-b04d-ab87d138a893"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[parameters('workspaceId')]",
+              "name": "[guid(parameters('workspaceId'), parameters('principalId'), variables('logAnalyticsReader'))]",
+              "properties": {
+                "principalId": "[parameters('principalId')]",
+                "principalType": "ServicePrincipal",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('logAnalyticsReader'))]"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "name": "[guid(subscription().id, parameters('resourceGroupName'), parameters('automationAccountName'), variables('reader'))]",
+      "dependsOn": [
+        "[extensionResourceId(subscriptionResourceId('Microsoft.Resources/resourceGroups', parameters('resourceGroupName')), 'Microsoft.Resources/deployments', 'topdesk-asset-sync')]"
+      ],
+      "properties": {
+        "principalId": "[reference(extensionResourceId(subscriptionResourceId('Microsoft.Resources/resourceGroups', parameters('resourceGroupName')), 'Microsoft.Resources/deployments', 'topdesk-asset-sync')).outputs.principalId.value]",
+        "principalType": "ServicePrincipal",
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('reader'))]"
+      }
+    }
+  ],
+  "outputs": {
+    "principalId": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(subscriptionResourceId('Microsoft.Resources/resourceGroups', parameters('resourceGroupName')), 'Microsoft.Resources/deployments', 'topdesk-asset-sync')).outputs.principalId.value]",
+      "metadata": {
+        "description": "Object ID of the identity, for the Intune permission."
+      }
+    }
+  }
+}

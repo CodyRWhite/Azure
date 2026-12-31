@@ -1,3 +1,5 @@
 # IDs that may be in this public repository, one per line, each with a comment that says what it is.
 # Only IDs that are the same for everybody, such as built-in Azure roles.
 acdd72a7-3385-48ef-bd42-f606fba81ae7  # built-in role: Reader
+00000003-0000-0000-c000-000000000000  # Microsoft Graph itself, the same in every tenant
+2f51be20-0bb4-4fed-bf7b-db946066c75e  # Graph application permission: DeviceManagementManagedDevices.Read.All
