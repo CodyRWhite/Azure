@@ -23,6 +23,6 @@ One repository for Azure work. Each piece stands on its own: it has its own note
 - [Log Analytics](docs/log-analytics.md): how queries, alerts and workbooks are kept
 - [Working safely](docs/working-safely.md): what never gets committed, and the checks on each change
 
-## License
+## Taking part
 
-[MIT](LICENSE)
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
