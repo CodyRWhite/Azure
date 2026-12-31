@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="560" viewBox="0 0 800 560" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title id="t">How the inventory gets to Log Analytics</title>
+<desc id="d">Workstations and servers send their inventory to a Function App once a day. It refuses devices that it doesn&#x27;t know. Data collection rules check the shape of the data and write it to 16 tables in Log Analytics. Workbooks, queries and the TOPdesk Asset Sync read them.</desc>
+<defs><marker id="line" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4468BB"/></marker><marker id="green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#276749"/></marker><marker id="red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#B42323"/></marker><marker id="amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#975A16"/></marker></defs>
+<rect width="800" height="560" rx="14" fill="#EDEAEA"/>
+<rect x="110" y="24" width="250" height="78" rx="9" fill="#FFFFFF" stroke="#4468BB" stroke-width="1.5"/>
+<text x="235.0" y="51.5" font-size="15" fill="#1B242F" font-weight="700" text-anchor="middle">Workstations</text>
+<text x="235.0" y="70.5" font-size="13" fill="#444A52" font-weight="400" text-anchor="middle">Intune starts it once a day</text>
+<text x="235.0" y="88.5" font-size="13" fill="#444A52" font-weight="400" text-anchor="middle">Windows</text>
+<rect x="440" y="24" width="250" height="78" rx="9" fill="#FFFFFF" stroke="#4468BB" stroke-width="1.5"/>
+<text x="565.0" y="51.5" font-size="15" fill="#1B242F" font-weight="700" text-anchor="middle">Servers</text>
+<text x="565.0" y="70.5" font-size="13" fill="#444A52" font-weight="400" text-anchor="middle">Daily task or systemd timer</text>
+<text x="565.0" y="88.5" font-size="13" fill="#444A52" font-weight="400" text-anchor="middle">Windows and Linux</text>
+<path d="M235 102V132Q235 140 243 140H392Q400 140 400 148V168" fill="none" stroke="#4468BB" stroke-width="2" marker-end="url(#line)"/>
+<path d="M565 102V132Q565 140 557 140H408Q400 140 400 148V168" fill="none" stroke="#4468BB" stroke-width="2" marker-end="url(#line)"/>
+<rect x="270" y="170" width="260" height="64" rx="9" fill="#FFFFFF" stroke="#4468BB" stroke-width="1.5"/>
+<text x="400.0" y="199.5" font-size="15" fill="#1B242F" font-weight="700" text-anchor="middle">Function App</text>
+<text x="400.0" y="218.5" font-size="13" fill="#444A52" font-weight="400" text-anchor="middle">Is the device known?</text>
+<path d="M530 202H608" fill="none" stroke="#B42323" stroke-width="2" marker-end="url(#red)"/>
+<text x="568" y="194" font-size="13" fill="#B42323" font-weight="600" text-anchor="middle">no</text>
+<rect x="610" y="174" width="166" height="56" rx="9" fill="#FFFFFF" stroke="#B42323" stroke-width="1.5"/>
+<text x="693.0" y="199.5" font-size="15" fill="#1B242F" font-weight="700" text-anchor="middle">Refused</text>
+<text x="693.0" y="218.5" font-size="13" fill="#444A52" font-weight="400" text-anchor="middle">nothing is stored</text>
+<path d="M400 234V272" fill="none" stroke="#276749" stroke-width="2" marker-end="url(#green)"/>
+<text x="412" y="258" font-size="13" fill="#276749" font-weight="600" text-anchor="start">yes</text>
+<rect x="270" y="274" width="260" height="64" rx="9" fill="#FFFFFF" stroke="#4468BB" stroke-width="1.5"/>
+<text x="400.0" y="303.5" font-size="15" fill="#1B242F" font-weight="700" text-anchor="middle">Data collection rules</text>
+<text x="400.0" y="322.5" font-size="13" fill="#444A52" font-weight="400" text-anchor="middle">Is the data in the right shape?</text>
+<path d="M400 338V376" fill="none" stroke="#276749" stroke-width="2" marker-end="url(#green)"/>
+<rect x="270" y="378" width="260" height="64" rx="9" fill="#FFFFFF" stroke="#276749" stroke-width="1.5"/>
+<text x="400.0" y="407.5" font-size="15" fill="#1B242F" font-weight="700" text-anchor="middle">Log Analytics</text>
+<text x="400.0" y="426.5" font-size="13" fill="#444A52" font-weight="400" text-anchor="middle">16 tables</text>
+<path d="M400 442V458Q400 466 392 466H150Q142 466 142 474V486" fill="none" stroke="#4468BB" stroke-width="2" marker-end="url(#line)"/>
+<rect x="30" y="488" width="224" height="50" rx="9" fill="#FFFFFF" stroke="#4468BB" stroke-width="1.5"/>
+<text x="142.0" y="519.5" font-size="15" fill="#1B242F" font-weight="700" text-anchor="middle">3 workbooks</text>
+<path d="M400 442V486" fill="none" stroke="#4468BB" stroke-width="2" marker-end="url(#line)"/>
+<rect x="288" y="488" width="224" height="50" rx="9" fill="#FFFFFF" stroke="#4468BB" stroke-width="1.5"/>
+<text x="400.0" y="519.5" font-size="15" fill="#1B242F" font-weight="700" text-anchor="middle">Your own queries</text>
+<path d="M400 442V458Q400 466 408 466H650Q658 466 658 474V486" fill="none" stroke="#4468BB" stroke-width="2" marker-end="url(#line)"/>
+<rect x="546" y="488" width="224" height="50" rx="9" fill="#FFFFFF" stroke="#4468BB" stroke-width="1.5"/>
+<text x="658.0" y="519.5" font-size="15" fill="#1B242F" font-weight="700" text-anchor="middle">TOPdesk Asset Sync</text>
+</svg>
