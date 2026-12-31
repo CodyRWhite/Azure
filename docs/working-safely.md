@@ -18,13 +18,17 @@ These run on each pull request:
 | Check | What it looks for |
 |---|---|
 | Repository check | Files that hold secrets or state, unknown IDs, broken JSON, broken links, queries without a comment, automations without notes |
+| PowerShell tests | A test of any tool that fails, a test file that can't be read, or no tests at all |
 | Dependency review | New dependencies with known security problems |
 
-GitHub also refuses a push that holds a known kind of secret. You can run the first check yourself:
+GitHub also refuses a push that holds a known kind of secret. You can run the first two checks yourself:
 
 ```sh
 python3 tools/check_repository.py
+pwsh tools/run_powershell_tests.ps1
 ```
+
+The second one needs PowerShell 7 and Pester 5. The tests run against stand-ins, with made-up data.
 
 ## IDs That Are Allowed
 

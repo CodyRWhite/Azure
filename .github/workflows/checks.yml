@@ -20,6 +20,17 @@ jobs:
       - run: python3 -m unittest discover -s tools
       - run: python3 tools/check_repository.py
 
+  powershell:
+    name: PowerShell tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Pester 5 and PowerShell are on the runner image, so nothing is installed.
+      - run: pwsh -NoProfile -File tools/run_powershell_tests.ps1
+
   dependencies:
     name: dependency review
     if: github.event_name == 'pull_request'
