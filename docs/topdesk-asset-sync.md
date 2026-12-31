@@ -15,8 +15,8 @@ TOPdesk as assets, and keeps them up to date. This guide takes you from a button
 > a limit per template. Use a TOPdesk test environment first if you have one, and do **not** skip the dry run.
 
 > [!NOTE]
-> **Not tried on a live environment yet.** The tests use made-up data. This version of the runbook, the button and the steps
-> below haven't been run against a real Azure, Intune or TOPdesk environment.
+> **In use, with recent changes.** This tool runs in a live environment. This version has changes that were only tested offline, and the
+> Deploy to Azure button is new. Start with the dry run.
 
 ## What You Need First
 

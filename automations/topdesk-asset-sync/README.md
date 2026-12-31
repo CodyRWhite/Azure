@@ -197,7 +197,8 @@ from the prerequisites through a dry run to a nightly schedule.
   how many are archived, but a small source in a large estate can stay under it.
 - If a person lookup returns someone without an exact email match, the first result is linked.
 - `Migration/` and the runbook use public Azure endpoints; sovereign clouds need changes.
-- This version has not been run against a live environment, and neither has the Deploy to Azure button.
+- The tool runs in a live environment, but this version has changes that were only tested offline, and the Deploy to Azure
+  button is new.
 - The tests cover the structure of the Azure template, configuration, model patterns, memory units,
   template correction, and the permission and tagging scripts, those last two against simulated Azure
   answers. Of the archive pass, only the handling of failed

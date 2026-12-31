@@ -4,7 +4,8 @@ Intune tells you what a device is. This tells you what's in it: hardware, softwa
 docks, in tables that you can query. It covers Windows workstations, and Windows and Linux servers in Azure or Azure Arc.
 
 > [!NOTE]
-> **Not tried on a live environment yet.** The tests run offline with made-up data.
+> **In use, with recent changes.** This tool runs in a live environment. This version has changes that were only tested offline, and the
+> Deploy to Azure button is new. Start with one test device.
 
 **[Follow the guide](../../docs/enhanced-inventory.md)** to deploy it with the Deploy to Azure button.
 
