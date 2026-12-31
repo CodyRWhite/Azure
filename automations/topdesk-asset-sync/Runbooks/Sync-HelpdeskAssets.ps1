@@ -661,6 +661,20 @@ function Test-DeviceNeedsBackfill {
     return $hardwareInformationEmpty -or $scalarsEmpty
 }
 
+function ConvertTo-InventoryMemoryGb {
+    # The inventory Memory column is whole GB from a Windows agent but bytes from a Linux agent.
+    # The row has no platform column, so the size decides: 1048576 or more is bytes (as GB it would
+    # be 1 PB; as bytes it is only 1 MB). Bytes are rounded to whole GB as the Windows agent does.
+    # A smaller number is returned unchanged. A value that is not a number, or is out of range (1 PB
+    # or more), gives "": the device supplies it, and a failed cast would stop the whole sync.
+    param([object] $Value)
+    $number = 0.0
+    if (-not [double]::TryParse([string]$Value, [System.Globalization.NumberStyles]::Float, [cultureinfo]::InvariantCulture, [ref]$number)) { return "" }
+    if (-not ($number -ge 0 -and $number -lt 1pb)) { return "" }
+    if ($number -ge 1mb) { return [string][int][math]::Round($number / 1gb, 0) }
+    return $Value
+}
+
 function Get-FirstUsableValue {
     # Graph uses placeholders rather than nulls for missing hardware ("unknown", 0).
     param([object[]] $Candidates)
@@ -931,7 +945,7 @@ foreach ($device in $eligibleDevices) {
     if ($device.totalStorageSpaceInBytes) { $fields["storage-gb"]      = [string][int][math]::Round($device.totalStorageSpaceInBytes / 1gb, 0) }
     if ($device.freeStorageSpaceInBytes)  { $fields["free-storage-gb"] = [string][int][math]::Round($device.freeStorageSpaceInBytes / 1gb, 0) }
     $memoryGb = if ($device.physicalMemoryInBytes) { [int][math]::Round($device.physicalMemoryInBytes / 1gb, 0) }
-                elseif ($inventory.Memory) { [int]$inventory.Memory } else { $null }
+                elseif ($inventory.Memory) { [int](ConvertTo-InventoryMemoryGb $inventory.Memory) } else { $null }
     if ($memoryGb) { $fields["memory-gb"] = [string]$memoryGb }
 
     # 'jailbroken' is a checkboxField (BOOL) on the Mobile Device template, but Intune reports
@@ -1539,7 +1553,7 @@ $serverTable
             "manufacturer"  = Get-Attribute @($inventory.Manufacturer, $arcData.manufacturer, $device.Manufacturer)
             "model"         = Get-Attribute @($inventory.Model, $arcData.model, $device.Model, $azData.vmSize)
             "processor"     = Get-Attribute @($inventory.CPUName, $arcData.processor, $device.Processor, $vsCpuText, $azCpuText)
-            "memory-gb"     = Get-Attribute @($inventory.Memory, $arcData.memoryGb, $device.MemoryGb, $vsMemGb, $azMemGb)
+            "memory-gb"     = Get-Attribute @((ConvertTo-InventoryMemoryGb $inventory.Memory), $arcData.memoryGb, $device.MemoryGb, $vsMemGb, $azMemGb)
             # Physical cores, not logical - core-based licensing (Windows Server, SQL) counts
             # sockets x cores, and hyperthreading would double the number for free.
             "processor-cores" = Get-Attribute @($inventory.CPUCores, $arcData.cores, $device.Cores)
