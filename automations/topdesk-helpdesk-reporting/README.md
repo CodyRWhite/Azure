@@ -182,7 +182,7 @@ no names of people. A failed mail doesn't fail the job, because the reports are 
 - The job output doesn't show the TOPdesk login name, the Azure sign-in name or the mail recipients.
 
 With `true`, reports name each **operator** with ticket count, resolution time and SLA result, and the **25 people who raised the
-most tickets**, with their site and most common subcategory.
+most tickets**, with their site and most common subcategory (the category where a ticket has none).
 
 **Hiding names is not anonymising.** A reader who knows the team or can search TOPdesk may work out who a number is from the
 counts, site and subcategory, above all in small teams and at small sites. This can still count as performance monitoring of

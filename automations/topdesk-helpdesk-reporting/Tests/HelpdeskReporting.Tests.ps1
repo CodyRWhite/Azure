@@ -943,3 +943,91 @@ Describe "Person names" {
         (Send-HelpdeskReportNotice -Result $result -Confirm:$false).To | Should -Be "hortensia.vellacott@example.com"
     }
 }
+
+Describe "Volume chart" {
+    BeforeAll {
+        function Get-Chart {
+            param([datetime]$Start, [datetime]$End, [datetime[]]$Created)
+            $tickets = $Created | ForEach-Object { New-TestTicket -Created $_ }
+            $html = New-HelpdeskPanel -Tickets $tickets -Start $Start -End $End -Name "x"
+            [pscustomobject]@{
+                Labels = @([regex]::Matches(([regex]::Match($html, '<div class="axis">(.*?)</div>')).Groups[1].Value, '<span>(.*?)</span>') | ForEach-Object { $_.Groups[1].Value })
+                Html   = $html
+            }
+        }
+    }
+
+    It "has a bar for every day of a month, with zero where there is no ticket" {
+        $chart = Get-Chart -Start "2026-05-01" -End "2026-06-01" -Created "2026-05-05 09:00", "2026-05-07 09:00"
+        $chart.Labels | Should -Be @(1..31 | ForEach-Object { "$_" })
+        $chart.Html | Should -Match '<div class="bar zero" title="6: 0"><div class="col" style="height:0%">'
+        $chart.Html | Should -Match '<div class="bar weekend zero" title="31: 0">'
+        $chart.Html | Should -Match '<div class="bar" title="5: 1"><div class="col" style="height:100%">'
+    }
+
+    It "stops before the end of a period in progress" {
+        $chart = Get-Chart -Start "2026-05-01" -End "2026-05-08" -Created "2026-05-05 09:00"
+        $chart.Labels | Should -Be @("1", "2", "3", "4", "5", "6", "7")
+    }
+
+    It "has a bar for every month of a quarter, including the one in progress" {
+        $chart = Get-Chart -Start "2026-04-01" -End "2026-06-20" -Created "2026-04-05 09:00"
+        $months = "2026-04-01", "2026-05-01", "2026-06-01" | ForEach-Object { ([datetime]$_).ToString("MMM") }
+        $chart.Labels | Should -Be $months
+        $chart.Html | Should -Match ('title="' + $months[1] + ': 0"')
+    }
+
+    It "lets 31 day labels shrink to fit a phone in the <Variant> stylesheet" -ForEach @(
+        @{ Variant = "Archive" }
+        @{ Variant = "WebPart" }
+    ) {
+        $css = Get-HelpdeskReportStyle -Variant $Variant
+        $css | Should -Match '\.axis span \{ flex: 1; min-width: 0; overflow-wrap: anywhere;'
+        $css | Should -Match '@media \(max-width: 600px\) \{\s*(\.helpdesk-report )?\.bars, (\.helpdesk-report )?\.axis \{ gap: 1px; \}'
+    }
+}
+
+Describe "Wording and labels of the pages" {
+    BeforeAll {
+        $script:May = @{ Start = [datetime]"2026-05-01"; End = [datetime]"2026-06-01"; Name = "May 2026" }
+        $null = Set-TestConfig
+    }
+
+    It "explains on the home page and the report when a channel is not timeable, without naming channels" {
+        $facts = @([pscustomobject]@{ Kind = "Annual"; Year = 2026; Folder = "FY2026"; Name = "FY2026"; Label = "FY2026"; File = "Annual FY2026.html"; Sort = 0; Period = "x"; Tickets = "1"; Sla = "1%"; Resolve = "1 h"; Open = "0"; People = "1" })
+        $rule = "fewer than half of its tickets have a first response recorded at or after the time the ticket was created"
+        $index = New-HelpdeskIndex -Facts $facts
+        $index | Should -Match $rule
+        $index | Should -Not -Match "(?i)telephone|in person|chat"
+        $panel = New-HelpdeskPanel -Tickets $script:SampleTickets @script:May
+        $panel | Should -Match $rule
+        $panel | Should -Not -Match "Walk-up"
+    }
+
+    It "uses one label for tickets without a category" {
+        $tickets = 1..20 | ForEach-Object { New-TestTicket -Number "N$_" -Category "" -Subcategory "" }
+        $html = New-HelpdeskPanel -Tickets $tickets @script:May
+        $html | Should -Match '<th class="num">Not categorised</th>'
+        $html | Should -Match "<td>Not categorised / Not recorded</td>"
+        $html | Should -Not -Match '>None<|None /|/ None'
+    }
+
+    It "names the category as the most common request where there is no subcategory" {
+        $tickets = @(
+            New-TestTicket -Number "A" -Caller "One" -Category "Printing" -Subcategory ""
+            New-TestTicket -Number "B" -Caller "Two" -Category "" -Subcategory ""
+        )
+        $html = New-HelpdeskPanel -Tickets $tickets @script:May
+        $html | Should -Match "<td>Printing &middot; 1</td>"
+        $html | Should -Match "<td>Not categorised &middot; 1</td>"
+    }
+
+    It "gives the masthead links a theme colour in the <Variant> stylesheet" -ForEach @(
+        @{ Variant = "Archive"; Selector = "header.masthead a" }
+        @{ Variant = "WebPart"; Selector = ".helpdesk-report header.masthead a" }
+    ) {
+        $css = Get-HelpdeskReportStyle -Variant $Variant
+        $css | Should -Match ('(?m)^\s*' + [regex]::Escape($Selector) + ' \{ color: var\(--accent\); \}')
+        $css | Should -Match ':focus-visible \{ outline: 2px solid var\(--accent\)'
+    }
+}
