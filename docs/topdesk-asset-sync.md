@@ -3,6 +3,13 @@
 Nobody enjoys typing serial numbers into a service desk. This runbook brings your Intune devices and your servers into
 TOPdesk as assets, and keeps them up to date. This guide takes you from a button to a nightly run.
 
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="images/guides/sync-flow-phone-dark.svg">
+  <source media="(max-width: 600px)" srcset="images/guides/sync-flow-phone-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="images/guides/sync-flow-dark.svg">
+  <img alt="The asset sync takes devices from Intune, hardware details from Log Analytics and servers from Azure. It matches them to their assets, and creates, updates or archives assets in TOPdesk." src="images/guides/sync-flow-light.svg">
+</picture>
+
 > [!WARNING]
 > **This automation changes and archives assets.** An asset on one of its templates that a run does not see is archived, up to
 > a limit per template. Use a TOPdesk test environment first if you have one, and do **not** skip the dry run.
@@ -133,6 +140,13 @@ Then turn these on **one at a time**, with a dry run before each:
 1. **Servers:** leave out `SkipServers`. ESXi hosts need their [tags](#4-tag-your-esxi-hosts-optional) first.
 2. **Corrections:** leave out `MaxTemplateCorrections`. Assets on the wrong template are then replaced, 10 per run at most.
 3. **Archiving:** leave out `SkipArchivePass`. Keep it for as long as you use `SkipServers`, or your servers count as gone.
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="images/guides/sync-stages-phone-dark.svg">
+  <source media="(max-width: 600px)" srcset="images/guides/sync-stages-phone-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="images/guides/sync-stages-dark.svg">
+  <img alt="The dry run looks at everything. The first run writes devices only. Servers, corrections and archiving follow one at a time, and the nightly run does all of it." src="images/guides/sync-stages-light.svg">
+</picture>
 
 ## 7. Run It Every Night
 

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="550" viewBox="0 0 360 550" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title id="t">What the monthly schedule publishes</title>
+<desc id="d">The run on the first of each month publishes the month that ended. In April, July, October and January it also closes a quarter, and in January the year. This example has a fiscal year that starts in January.</desc>
+<defs><marker id="line" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4468BB"/></marker><marker id="green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#276749"/></marker><marker id="red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#B42323"/></marker><marker id="amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#975A16"/></marker></defs>
+<rect width="360" height="550" rx="14" fill="#EDEAEA"/>
+<text x="50" y="30" font-size="13" fill="#1B242F" font-weight="700" text-anchor="middle">Run on</text>
+<text x="140" y="30" font-size="13" fill="#1B242F" font-weight="700" text-anchor="middle">Month</text>
+<text x="230" y="30" font-size="13" fill="#1B242F" font-weight="700" text-anchor="middle">Quarter</text>
+<text x="313" y="30" font-size="13" fill="#1B242F" font-weight="700" text-anchor="middle">Year</text>
+<text x="50" y="63" font-size="14" fill="#4468BB" font-weight="700" text-anchor="middle">1 Feb</text>
+<rect x="100" y="42" width="80" height="32" rx="9" fill="#FFFFFF" stroke="#4468BB" stroke-width="1.5"/>
+<text x="140" y="63" font-size="13" fill="#1B242F" font-weight="600" text-anchor="middle">Jan</text>
+<text x="50" y="101" font-size="14" fill="#4468BB" font-weight="700" text-anchor="middle">1 Mar</text>
+<rect x="100" y="80" width="80" height="32" rx="9" fill="#FFFFFF" stroke="#4468BB" stroke-width="1.5"/>
+<text x="140" y="101" font-size="13" fill="#1B242F" font-weight="600" text-anchor="middle">Feb</text>
+<text x="50" y="139" font-size="14" fill="#4468BB" font-weight="700" text-anchor="middle">1 Apr</text>
+<rect x="100" y="118" width="80" height="32" rx="9" fill="#FFFFFF" stroke="#4468BB" stroke-width="1.5"/>
+<text x="140" y="139" font-size="13" fill="#1B242F" font-weight="600" text-anchor="middle">Mar</text>
+<rect x="190" y="42" width="80" height="108" rx="9" fill="#FFFFFF" stroke="#276749" stroke-width="1.5"/>
+<text x="230" y="100" font-size="14" fill="#1B242F" font-weight="700" text-anchor="middle">Q1</text>
+<text x="50" y="177" font-size="14" fill="#4468BB" font-weight="700" text-anchor="middle">1 May</text>
+<rect x="100" y="156" width="80" height="32" rx="9" fill="#FFFFFF" stroke="#4468BB" stroke-width="1.5"/>
+<text x="140" y="177" font-size="13" fill="#1B242F" font-weight="600" text-anchor="middle">Apr</text>
+<text x="50" y="215" font-size="14" fill="#4468BB" font-weight="700" text-anchor="middle">1 Jun</text>
+<rect x="100" y="194" width="80" height="32" rx="9" fill="#FFFFFF" stroke="#4468BB" stroke-width="1.5"/>
+<text x="140" y="215" font-size="13" fill="#1B242F" font-weight="600" text-anchor="middle">May</text>
+<text x="50" y="253" font-size="14" fill="#4468BB" font-weight="700" text-anchor="middle">1 Jul</text>
+<rect x="100" y="232" width="80" height="32" rx="9" fill="#FFFFFF" stroke="#4468BB" stroke-width="1.5"/>
+<text x="140" y="253" font-size="13" fill="#1B242F" font-weight="600" text-anchor="middle">Jun</text>
+<rect x="190" y="156" width="80" height="108" rx="9" fill="#FFFFFF" stroke="#276749" stroke-width="1.5"/>
+<text x="230" y="214" font-size="14" fill="#1B242F" font-weight="700" text-anchor="middle">Q2</text>
+<text x="50" y="291" font-size="14" fill="#4468BB" font-weight="700" text-anchor="middle">1 Aug</text>
+<rect x="100" y="270" width="80" height="32" rx="9" fill="#FFFFFF" stroke="#4468BB" stroke-width="1.5"/>
+<text x="140" y="291" font-size="13" fill="#1B242F" font-weight="600" text-anchor="middle">Jul</text>
+<text x="50" y="329" font-size="14" fill="#4468BB" font-weight="700" text-anchor="middle">1 Sep</text>
+<rect x="100" y="308" width="80" height="32" rx="9" fill="#FFFFFF" stroke="#4468BB" stroke-width="1.5"/>
+<text x="140" y="329" font-size="13" fill="#1B242F" font-weight="600" text-anchor="middle">Aug</text>
+<text x="50" y="367" font-size="14" fill="#4468BB" font-weight="700" text-anchor="middle">1 Oct</text>
+<rect x="100" y="346" width="80" height="32" rx="9" fill="#FFFFFF" stroke="#4468BB" stroke-width="1.5"/>
+<text x="140" y="367" font-size="13" fill="#1B242F" font-weight="600" text-anchor="middle">Sep</text>
+<rect x="190" y="270" width="80" height="108" rx="9" fill="#FFFFFF" stroke="#276749" stroke-width="1.5"/>
+<text x="230" y="328" font-size="14" fill="#1B242F" font-weight="700" text-anchor="middle">Q3</text>
+<text x="50" y="405" font-size="14" fill="#4468BB" font-weight="700" text-anchor="middle">1 Nov</text>
+<rect x="100" y="384" width="80" height="32" rx="9" fill="#FFFFFF" stroke="#4468BB" stroke-width="1.5"/>
+<text x="140" y="405" font-size="13" fill="#1B242F" font-weight="600" text-anchor="middle">Oct</text>
+<text x="50" y="443" font-size="14" fill="#4468BB" font-weight="700" text-anchor="middle">1 Dec</text>
+<rect x="100" y="422" width="80" height="32" rx="9" fill="#FFFFFF" stroke="#4468BB" stroke-width="1.5"/>
+<text x="140" y="443" font-size="13" fill="#1B242F" font-weight="600" text-anchor="middle">Nov</text>
+<text x="50" y="481" font-size="14" fill="#4468BB" font-weight="700" text-anchor="middle">1 Jan</text>
+<rect x="100" y="460" width="80" height="32" rx="9" fill="#FFFFFF" stroke="#4468BB" stroke-width="1.5"/>
+<text x="140" y="481" font-size="13" fill="#1B242F" font-weight="600" text-anchor="middle">Dec</text>
+<rect x="190" y="384" width="80" height="108" rx="9" fill="#FFFFFF" stroke="#276749" stroke-width="1.5"/>
+<text x="230" y="442" font-size="14" fill="#1B242F" font-weight="700" text-anchor="middle">Q4</text>
+<rect x="280" y="42" width="66" height="450" rx="9" fill="#FFFFFF" stroke="#975A16" stroke-width="1.5"/>
+<text x="313" y="264" font-size="13" fill="#1B242F" font-weight="600" text-anchor="middle">closes</text>
+<text x="313" y="282" font-size="13" fill="#1B242F" font-weight="600" text-anchor="middle">in Jan</text>
+<text x="180" y="516" font-size="13" fill="#444A52" font-weight="400" text-anchor="middle">In between, the open quarter and year</text>
+<text x="180" y="534" font-size="13" fill="#444A52" font-weight="400" text-anchor="middle">are published to date.</text>
+</svg>

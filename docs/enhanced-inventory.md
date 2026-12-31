@@ -4,6 +4,13 @@ How many laptops have a worn battery, an old BIOS or no TPM? Enhanced Inventory 
 Windows workstations and your Windows and Linux servers, and puts it in Log Analytics. This guide takes you from a button to
 the first devices, and then to the rest.
 
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="images/guides/inventory-flow-phone-dark.svg">
+  <source media="(max-width: 600px)" srcset="images/guides/inventory-flow-phone-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="images/guides/inventory-flow-dark.svg">
+  <img alt="Workstations and servers send their inventory to a Function App, which refuses unknown devices. Data collection rules check the shape of the data and write it to 16 tables in Log Analytics. Workbooks, queries and the TOPdesk Asset Sync read them." src="images/guides/inventory-flow-light.svg">
+</picture>
+
 > [!WARNING]
 > **The agent runs as SYSTEM or root on your devices, and it collects personal data.** Whoever can change the scripts that install it
 > can run code on every device. Start with one test device, and do **not** skip the pilot.
@@ -62,6 +69,13 @@ and, in small amounts, for the storage and the function runs.
 who knows the right IDs could send false rows, or a lot of them. So set a budget alert, consider a daily cap on the workspace, and
 don't base access decisions on these tables. [What the Trust Gates
 Prove](../log-analytics/enhanced-inventory/function-app/README.md#what-the-trust-gates-prove) has the details.
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="images/guides/inventory-checks-phone-dark.svg">
+  <source media="(max-width: 600px)" srcset="images/guides/inventory-checks-phone-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="images/guides/inventory-checks-dark.svg">
+  <img alt="For a workstation, the app checks the tenant, the format of the device ID, and whether Entra ID knows the device and has it enabled. For a server, it checks the resource ID, the subscription, whether Azure finds it, whether Arc is connected or the VM deployed, and the machine ID. One no, and the upload is refused with HTTP 403." src="images/guides/inventory-checks-light.svg">
+</picture>
 
 ## 1. Press the Button
 
