@@ -1,0 +1,140 @@
+{
+  "properties": {
+    "displayName": "Deploy Enhanced Inventory (server) via CSE - Arc-connected Windows machines",
+    "policyType": "Custom",
+    "mode": "Indexed",
+    "description": "Ensures Arc-connected Windows machines run the Enhanced Inventory server installer through the Custom Script Extension for Arc. The installer registers the daily 'AzureDeviceInventory' scheduled task (runs as SYSTEM), which downloads the EnhancedInventory module package, checks its SHA-256 value and uploads to ServerLogCollector with -CustomLogs 'Servers'. DeployIfNotExists auto-applies to newly onboarded Arc machines; run a remediation task for existing ones.",
+    "metadata": {
+      "category": "Guest Configuration",
+      "version": "1.0.0"
+    },
+    "parameters": {
+      "scriptUri": {
+        "type": "String",
+        "metadata": {
+          "displayName": "Installer SAS URL",
+          "description": "Full HTTPS blob URL (including the SAS token) to ServerScheduledTask.ps1. Passed into protectedSettings (encrypted at rest)."
+        }
+      },
+      "extensionName": {
+        "type": "String",
+        "defaultValue": "EnhancedInventoryServerInstall",
+        "metadata": {
+          "displayName": "Extension name"
+        }
+      },
+      "effect": {
+        "type": "String",
+        "defaultValue": "deployIfNotExists",
+        "allowedValues": [
+          "deployIfNotExists",
+          "auditIfNotExists",
+          "disabled"
+        ],
+        "metadata": {
+          "displayName": "Effect"
+        }
+      }
+    },
+    "policyRule": {
+      "if": {
+        "allOf": [
+          {
+            "field": "type",
+            "equals": "Microsoft.HybridCompute/machines"
+          },
+          {
+            "field": "Microsoft.HybridCompute/machines/osName",
+            "equals": "windows"
+          },
+          {
+            "field": "Microsoft.HybridCompute/machines/status",
+            "equals": "Connected"
+          }
+        ]
+      },
+      "then": {
+        "effect": "[parameters('effect')]",
+        "details": {
+          "type": "Microsoft.HybridCompute/machines/extensions",
+          "roleDefinitionIds": [
+            "/providers/Microsoft.Authorization/roleDefinitions/cd570a14-e51a-42ad-bac8-bafd67325302"
+          ],
+          "existenceCondition": {
+            "allOf": [
+              {
+                "field": "Microsoft.HybridCompute/machines/extensions/type",
+                "equals": "CustomScriptExtension"
+              },
+              {
+                "field": "Microsoft.HybridCompute/machines/extensions/publisher",
+                "equals": "Microsoft.Compute"
+              },
+              {
+                "field": "name",
+                "equals": "[parameters('extensionName')]"
+              },
+              {
+                "field": "Microsoft.HybridCompute/machines/extensions/provisioningState",
+                "equals": "Succeeded"
+              }
+            ]
+          },
+          "deployment": {
+            "properties": {
+              "mode": "incremental",
+              "parameters": {
+                "machineName": {
+                  "value": "[field('name')]"
+                },
+                "location": {
+                  "value": "[field('location')]"
+                },
+                "scriptUri": {
+                  "value": "[parameters('scriptUri')]"
+                },
+                "extensionName": {
+                  "value": "[parameters('extensionName')]"
+                }
+              },
+              "template": {
+                "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                "contentVersion": "1.0.0.0",
+                "parameters": {
+                  "machineName": {
+                    "type": "string"
+                  },
+                  "location": {
+                    "type": "string"
+                  },
+                  "scriptUri": {
+                    "type": "securestring"
+                  },
+                  "extensionName": {
+                    "type": "string"
+                  }
+                },
+                "resources": [
+                  {
+                    "type": "Microsoft.HybridCompute/machines/extensions",
+                    "apiVersion": "2023-03-15-preview",
+                    "name": "[concat(parameters('machineName'), '/', parameters('extensionName'))]",
+                    "location": "[parameters('location')]",
+                    "properties": {
+                      "publisher": "Microsoft.Compute",
+                      "type": "CustomScriptExtension",
+                      "autoUpgradeMinorVersion": true,
+                      "protectedSettings": {
+                        "commandToExecute": "[concat('powershell -ExecutionPolicy Bypass -NoProfile -Command \"$ErrorActionPreference=''Stop''; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; $pf=$env:ProgramW6432; if (-not $pf) { $pf=$env:ProgramFiles }; $dir=Join-Path $pf ''EnhancedInventoryBootstrap''; New-Item -ItemType Directory -Force -Path $dir | Out-Null; $item=Get-Item -LiteralPath $dir -Force; if ((-not $item.PSIsContainer) -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw ($dir + '' is not a plain folder (file, junction or symbolic link). Nothing was downloaded or run.'') }; $owner=(Get-Acl -LiteralPath $dir).GetOwner([Security.Principal.SecurityIdentifier]).Value; if (@(''S-1-5-18'',''S-1-5-32-544'',''S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464'') -notcontains $owner) { throw ($dir + '' is owned by '' + $owner + ''. Nothing was downloaded or run.'') }; $dest=Join-Path $dir (''ScheduledTask-'' + [guid]::NewGuid().ToString(''N'') + ''.ps1''); Invoke-WebRequest -Uri ''', parameters('scriptUri'), ''' -OutFile $dest -UseBasicParsing; try { & $dest } finally { Remove-Item -LiteralPath $dest -Force -ErrorAction SilentlyContinue }\"')]"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

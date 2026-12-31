@@ -1,0 +1,143 @@
+{
+  "properties": {
+    "displayName": "Deploy Enhanced Inventory (server) via CSE - Arc-connected Linux machines",
+    "policyType": "Custom",
+    "mode": "Indexed",
+    "description": "Ensures Arc-connected LINUX machines run the Enhanced Inventory installer via the Custom Script Extension for Linux (Microsoft.Azure.Extensions/CustomScript - a different publisher and type from the Windows one). The installer adds PowerShell 7 when absent, then registers the daily 'enhanced-inventory' systemd timer as root, which downloads the module package, checks its SHA-256 value and uploads to ServerLogCollector. Covers Ubuntu (apt) and the RHEL 8 family (dnf).",
+    "metadata": {
+      "category": "Guest Configuration",
+      "version": "1.0.0"
+    },
+    "parameters": {
+      "scriptUri": {
+        "type": "String",
+        "metadata": {
+          "displayName": "Installer SAS URL",
+          "description": "Full HTTPS blob URL (including the SAS token) to LinuxServerBootstrap.sh. Passed into protectedSettings (encrypted at rest)."
+        }
+      },
+      "extensionName": {
+        "type": "String",
+        "defaultValue": "EnhancedInventoryServerInstallLinux",
+        "metadata": {
+          "displayName": "Extension name"
+        }
+      },
+      "effect": {
+        "type": "String",
+        "defaultValue": "deployIfNotExists",
+        "allowedValues": [
+          "deployIfNotExists",
+          "auditIfNotExists",
+          "disabled"
+        ],
+        "metadata": {
+          "displayName": "Effect"
+        }
+      }
+    },
+    "policyRule": {
+      "if": {
+        "allOf": [
+          {
+            "field": "type",
+            "equals": "Microsoft.HybridCompute/machines"
+          },
+          {
+            "field": "Microsoft.HybridCompute/machines/osName",
+            "equals": "linux"
+          },
+          {
+            "field": "Microsoft.HybridCompute/machines/status",
+            "equals": "Connected"
+          }
+        ]
+      },
+      "then": {
+        "effect": "[parameters('effect')]",
+        "details": {
+          "type": "Microsoft.HybridCompute/machines/extensions",
+          "roleDefinitionIds": [
+            "/providers/Microsoft.Authorization/roleDefinitions/cd570a14-e51a-42ad-bac8-bafd67325302"
+          ],
+          "existenceCondition": {
+            "allOf": [
+              {
+                "field": "Microsoft.HybridCompute/machines/extensions/type",
+                "equals": "CustomScript"
+              },
+              {
+                "field": "Microsoft.HybridCompute/machines/extensions/publisher",
+                "equals": "Microsoft.Azure.Extensions"
+              },
+              {
+                "field": "name",
+                "equals": "[parameters('extensionName')]"
+              },
+              {
+                "field": "Microsoft.HybridCompute/machines/extensions/provisioningState",
+                "equals": "Succeeded"
+              }
+            ]
+          },
+          "deployment": {
+            "properties": {
+              "mode": "incremental",
+              "parameters": {
+                "machineName": {
+                  "value": "[field('name')]"
+                },
+                "location": {
+                  "value": "[field('location')]"
+                },
+                "scriptUri": {
+                  "value": "[parameters('scriptUri')]"
+                },
+                "extensionName": {
+                  "value": "[parameters('extensionName')]"
+                }
+              },
+              "template": {
+                "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                "contentVersion": "1.0.0.0",
+                "parameters": {
+                  "machineName": {
+                    "type": "string"
+                  },
+                  "location": {
+                    "type": "string"
+                  },
+                  "scriptUri": {
+                    "type": "securestring"
+                  },
+                  "extensionName": {
+                    "type": "string"
+                  }
+                },
+                "resources": [
+                  {
+                    "type": "Microsoft.HybridCompute/machines/extensions",
+                    "apiVersion": "2023-03-15-preview",
+                    "name": "[concat(parameters('machineName'), '/', parameters('extensionName'))]",
+                    "location": "[parameters('location')]",
+                    "properties": {
+                      "publisher": "Microsoft.Azure.Extensions",
+                      "type": "CustomScript",
+                      "autoUpgradeMinorVersion": true,
+                      "protectedSettings": {
+                        "fileUris": [
+                          "[parameters('scriptUri')]"
+                        ],
+                        "commandToExecute": "bash LinuxServerBootstrap.sh"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
