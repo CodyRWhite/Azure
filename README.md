@@ -9,8 +9,7 @@ One repository for Azure work, so there's a single place to look. Each piece sta
 and tests, and you deploy only what you need.
 
 > [!NOTE]
-> **The repository is new.** The first automation is here: the [TOPdesk Asset Sync](docs/topdesk-asset-sync.md). It hasn't been
-> tried on a live environment yet. The first queries are planned.
+> **The repository is new.** The automations here haven't been tried on a live environment yet. The first queries are planned.
 
 ## What Goes Where
 
@@ -24,7 +23,8 @@ and tests, and you deploy only what you need.
 
 - **[Getting Started](docs/getting-started.md):** the tools you need, and how to try something safely
 - **[Automations](docs/automations.md):** how an automation is built, tested and deployed
-- **[TOPdesk Asset Sync](docs/topdesk-asset-sync.md):** how to deploy the first automation, step by step
+- **[TOPdesk Asset Sync](docs/topdesk-asset-sync.md):** how to keep TOPdesk assets in step with Intune and Azure
+- **[TOPdesk Helpdesk Reporting](docs/topdesk-helpdesk-reporting.md):** how to publish monthly service desk reports to SharePoint
 - **[Log Analytics](docs/log-analytics.md):** how queries, alert rules and workbooks are kept
 - **[Working Safely](docs/working-safely.md):** what never gets committed, and the checks on each change
 
