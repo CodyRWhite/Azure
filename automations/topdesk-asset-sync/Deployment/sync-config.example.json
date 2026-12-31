@@ -1,0 +1,36 @@
+{
+  "topDeskUrl": "https://yourcompany.topdesk.net",
+  "keyVaultName": "your-key-vault",
+  "secretNames": {
+    "userName": "TopDeskApiUserName",
+    "password": "TopDeskApiPassword"
+  },
+  "logAnalytics": {
+    "workspaceId": "00000000-0000-0000-0000-000000000001",
+    "subscriptionId": "00000000-0000-0000-0000-000000000002",
+    "workstationTable": "YourWorkstationInventory_CL",
+    "serverTable": "YourServerInventory_CL"
+  },
+  "templateIds": {
+    "Laptop": "00000000-0000-0000-0000-000000000011",
+    "Workstation": "00000000-0000-0000-0000-000000000012",
+    "MobileDevice": "00000000-0000-0000-0000-000000000013",
+    "Server": "00000000-0000-0000-0000-000000000014",
+    "VirtualServer": ""
+  },
+  "archivingReason": "No longer valid",
+  "workstationDeviceCategories": ["Laptops", "Desktops", "Shared"],
+  "excludedSubscriptionIds": ["00000000-0000-0000-0000-000000000003"],
+  "excludedServerNamePatterns": ["example-pool-*"],
+  "sites": {
+    "azureVmSite": "Site C",
+    "aliases": {
+      "Site A": "Site B"
+    },
+    "hostnamePrefixes": {
+      "SITA": "Site A",
+      "SITB": "Site B"
+    },
+    "clusterPrefixLength": 4
+  }
+}

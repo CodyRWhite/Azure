@@ -12,7 +12,7 @@ PRIVATE = (".env", ".env.*", "*.pem", "*.pfx", "*.key", "*.publishsettings", "lo
 ALLOWED_NAMES = (".env.example",)
 ALLOWED_IDS = "tools/allowed-ids.txt"
 ID = re.compile(r"(?<![0-9a-f-])[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?![0-9a-f-])", re.IGNORECASE)
-NO_ID = re.compile(r"([0-9a-f])\1{7}(?:-\1{4}){3}-\1{12}", re.IGNORECASE)  # 00000000-..., a placeholder
+NO_ID = re.compile(r"([0-9a-f])\1{7}(?:-\1{4}){3}-\1{12}|0{8}(?:-0{4}){3}-0{8}[0-9a-f]{4}", re.IGNORECASE)  # placeholders
 LINK = re.compile(r"\]\(([^)\s]+)\)|(?:src|href)=\"([^\"]+)\"")
 CODE = re.compile(r"^```.*?^```", re.MULTILINE | re.DOTALL)
 
