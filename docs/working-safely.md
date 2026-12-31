@@ -20,6 +20,7 @@ These run on each pull request:
 | Repository check | Files that hold secrets or state, unknown IDs, broken JSON, broken links, queries without a comment, automations without notes |
 | PowerShell tests | A test of any tool that fails, a test file that can't be read, or no tests at all |
 | Dependency review | New dependencies with known security problems |
+| Template | A description that isn't filled in, or an open line in its checklist without a reason |
 
 GitHub also refuses a push that holds a known kind of secret. You can run the first two checks yourself:
 
