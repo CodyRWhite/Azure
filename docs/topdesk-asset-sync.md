@@ -92,7 +92,7 @@ $job = Start-AzAutomationRunbook @target -Name "Sync-HelpdeskAssets" -Parameters
 Get-AzAutomationJob @target -Id $job.JobId | Select-Object Status
 ```
 
-Always give `WhatIfMode` yourself, so that it's clear which kind of run you start. When the status is `Completed`, open the job in the Azure
+A plain start is a dry run too, but giving `WhatIfMode` yourself makes it clear which kind of run you start. When the status is `Completed`, open the job in the Azure
 portal and check these:
 
 - **The numbers per template** look like what you own.

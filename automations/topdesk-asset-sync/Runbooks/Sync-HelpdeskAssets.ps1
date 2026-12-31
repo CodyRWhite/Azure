@@ -55,7 +55,8 @@
 
 param(
     # Collect, classify and report exactly as normal, but perform no writes against TopDesk.
-    [bool] $WhatIfMode = $false,
+    # On by default: a run that writes has to be asked for with -WhatIfMode $false.
+    [bool] $WhatIfMode = $true,
 
     # Devices not seen by Intune within this many days are reported (still synced).
     [int] $StaleDeviceWarningDays = 30,

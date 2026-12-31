@@ -135,13 +135,14 @@ purchase, warranty, tag and site values are copied to the new one.
 Run the tests with `Invoke-Pester ./Tests`, then follow the [deployment guide](../../docs/topdesk-asset-sync.md). It takes you
 from the prerequisites through a dry run to a nightly schedule.
 
-> **The default of `WhatIfMode` is `false`, which writes.** Set it yourself on every start and schedule.
+> **A plain start is a dry run.** To write to TOPdesk, set `WhatIfMode` to `false`, on the schedule too. If you ran an older
+> version, whose default was to write, add that to its schedule before you update.
 
 ## Parameters
 
 | Parameter | Default | Purpose |
 |---|---|---|
-| `WhatIfMode` | `false` | Report only; write nothing |
+| `WhatIfMode` | `true` | Report only; write nothing. `false` writes |
 | `StaleDeviceWarningDays` | `30` | Report devices Intune has not seen for this long (still synced) |
 | `MaxArchivePercent` | `0` | `0` uses the caps per template; a positive value replaces them all for that run |
 | `SkipArchivePass` | `false` | Archive nothing for being absent |

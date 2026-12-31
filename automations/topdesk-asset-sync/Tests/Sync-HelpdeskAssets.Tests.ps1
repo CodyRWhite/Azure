@@ -172,6 +172,13 @@ BeforeAll {
     }
 }
 
+Describe "Defaults" {
+    It "is a dry run unless a run that writes is asked for" {
+        $parameter = $ast.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq "WhatIfMode" }
+        $parameter.DefaultValue.Extent.Text | Should -Be '$true'
+    }
+}
+
 Describe "Configuration" {
     BeforeAll {
         $script:examplePath = Join-Path $PSScriptRoot "..\Deployment\sync-config.example.json"
