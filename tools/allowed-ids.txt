@@ -5,3 +5,9 @@ acdd72a7-3385-48ef-bd42-f606fba81ae7  # built-in role: Reader
 2f51be20-0bb4-4fed-bf7b-db946066c75e  # Graph application permission: DeviceManagementManagedDevices.Read.All
 4633458b-17de-408a-b874-0445c86b69e6  # built-in role: Key Vault Secrets User
 73c42c96-874c-492b-b04d-ab87d138a893  # built-in role: Log Analytics Reader
+3913510d-42f4-4e42-8a64-420c390055eb  # built-in role: Monitoring Metrics Publisher
+9980e02c-c2be-4d73-94e8-173b1dc7cf3c  # built-in role: Virtual Machine Contributor
+cd570a14-e51a-42ad-bac8-bafd67325302  # built-in role: Azure Connected Machine Resource Administrator
+55c92734-d682-4d71-983e-d6ec3f16059f  # Windows itself in the SoftwareLicensingProduct class, the same on every computer
+af9fc2dc-6d65-4585-bbed-ea64a5026c7a  # Enhanced Inventory: GUID of the PowerShell module, made for this repository
+43cf8454-8476-4f43-92c4-21bed3752e60  # Enhanced Inventory: uninstall key of the installers, made for this repository
