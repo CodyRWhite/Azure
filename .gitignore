@@ -1,0 +1,29 @@
+# secrets and local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+*.key
+*.publishsettings
+local.settings.json
+*.local.*
+
+# local work
+.private/
+.worktrees/
+
+# infrastructure tools
+.azure/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+
+# languages and systems
+__pycache__/
+.venv/
+node_modules/
+bin/
+obj/
+.DS_Store
