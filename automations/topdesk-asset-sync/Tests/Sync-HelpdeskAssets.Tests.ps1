@@ -490,3 +490,58 @@ Describe "Inventory memory units" {
         & $script:workstationMapping | Should -BeIn @($null, 0)
     }
 }
+
+Describe "Archive pass after a failed write" {
+    # Runs the runbook's own sync loop and archive pass, with functions in place of TOPdesk.
+    BeforeAll {
+        $path = (Resolve-Path (Join-Path $PSScriptRoot "../Runbooks/Sync-HelpdeskAssets.ps1")).Path
+        $tree = [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$null, [ref]$null)
+        $loop = $tree.Find({
+            param($node)
+            $node -is [System.Management.Automation.Language.ForEachStatementAst] -and $node.Condition.Extent.Text -eq '$syncSet' -and $node.Body.Extent.Text -match 'Save-TdAsset'
+        }, $true)
+        $archive = $tree.Find({
+            param($node)
+            $node -is [System.Management.Automation.Language.IfStatementAst] -and $node.Clauses[0].Item1.Extent.Text -eq '$SkipArchivePass' -and $node.Extent.Text -match 'Reconciling'
+        }, $true)
+        $script:syncAndArchive = [scriptblock]::Create($loop.Extent.Text + "`n" + $archive.Extent.Text)
+
+        function Invoke-SyncAndArchive {
+            param([string]$Action, [bool]$Ok)
+            function Save-TdAsset { param($AssetId, $TemplateId, $Fields, $ExistingRow) [pscustomobject]@{ Action = $Action; Ok = $Ok; Detail = "HTTP 500" } }
+            function Set-TdAssetArchived { param($Unid, $Archived) $script:archivedUnids.Add($Unid); [pscustomobject]@{ StatusCode = 200; Text = "" } }
+            $script:archivedUnids = [System.Collections.Generic.List[string]]::new()
+            $syncSet = @([pscustomobject]@{ AssetId = "SERIAL01"; TemplateId = "t-laptop"; Template = "Laptop"; Fields = @{}; DeviceName = "device-01"; Upn = ""; BucketSource = "Inventory" })
+            $assetIndex = @{
+                SERIAL01 = [pscustomobject]@{ name = "SERIAL01"; unid = "u-seen"; archived = $false; type_id = "t-laptop"; "name-1" = "device-01" }
+                SERIAL02 = [pscustomobject]@{ name = "SERIAL02"; unid = "u-gone"; archived = $false; type_id = "t-laptop"; "name-1" = "device-02" }
+            }
+            $templateIds = @{ Laptop = "t-laptop"; Workstation = "t-workstation"; MobileDevice = "t-mobile"; Server = "t-server" }
+            $templateNameById = @{ "t-laptop" = "Laptop" }
+            $serverLists = [pscustomobject]@{ Exclude = @() }; $protectedAssetNames = [System.Collections.Generic.HashSet[string]]::new()
+            $counters = [ordered]@{ created = 0; updated = 0; unarchived = 0; retemplated = 0; conflict = 0; failed = 0; assigned = 0; assignFailed = 0 }
+            $conflicts = [System.Collections.Generic.List[string]]::new(); $failures = [System.Collections.Generic.List[string]]::new()
+            $unassigned = [System.Collections.Generic.List[string]]::new(); $syncedIds = @{}; $templateCorrections = 0
+            $WhatIfMode = $false; $SkipArchivePass = $false; $canAssignPeople = $false
+            $MaxArchivePercent = 100; $MaxTemplateCorrections = 0; $archiveCapByTemplate = @{}
+            $null = . $script:syncAndArchive
+            [pscustomobject]@{ Failed = $counters.failed; Archived = @($script:archivedUnids) }
+        }
+    }
+
+    It "keeps the asset of a device whose '<action>' failed, and still archives an absent one" -ForEach @(
+        @{ action = "update" }
+        @{ action = "update+unarchive" }
+        @{ action = "create" }
+    ) {
+        $result = Invoke-SyncAndArchive -Action $action -Ok $false
+        $result.Failed | Should -Be 1
+        $result.Archived | Should -Be @("u-gone")
+    }
+
+    It "archives only the absent asset when every write works" {
+        $result = Invoke-SyncAndArchive -Action "update" -Ok $true
+        $result.Failed | Should -Be 0
+        $result.Archived | Should -Be @("u-gone")
+    }
+}

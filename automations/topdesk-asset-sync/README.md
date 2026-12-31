@@ -200,4 +200,5 @@ from the prerequisites through a dry run to a nightly schedule.
 - This version has not been run against a live environment, and neither has the Deploy to Azure button.
 - The tests cover the structure of the Azure template, configuration, model patterns, memory units,
   template correction, and the permission and tagging scripts, those last two against simulated Azure
-  answers. Collection, server matching and the archive pass have no automated tests.
+  answers. Of the archive pass, only the handling of failed
+  writes is tested. Collection and server matching have no automated tests.
