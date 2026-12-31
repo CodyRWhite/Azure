@@ -20,7 +20,7 @@ TOPdesk as assets, and keeps them up to date. This guide takes you from a button
 | TOPdesk | An asset template each for laptops, workstations, mobile devices and servers |
 | TOPdesk | An operator for this tool only, with an application password |
 | Inventory | An agent that writes hardware details of your devices to Log Analytics. It is **not** included |
-| Your computer | PowerShell 7.4 or newer with the modules `Az.Accounts`, `Az.Resources` and `Az.Automation`, or the Cloud Shell in the Azure portal |
+| Your computer | Git, and PowerShell 7.4 or newer with the modules `Az.Accounts`, `Az.Resources` and `Az.Automation`, or PowerShell in the Azure portal's Cloud Shell |
 
 The [README of the automation](../automations/topdesk-asset-sync/README.md) lists the inventory columns, the template fields and
 the operator's permissions. Compare the fields before you start: one that your template doesn't have is dropped **without** an
@@ -58,33 +58,52 @@ Then select **Review + create**, look at what it says, and create it.
 
 ## 2. Allow It to Read Intune
 
-This permission belongs to Microsoft Graph and not to a resource, so the button leaves it to you. Sign in as somebody with at
-least the Privileged Role Administrator role:
+This permission belongs to Microsoft Graph and not to a resource, so the button leaves it to you. A script does it. Sign in as
+somebody with at least the Privileged Role Administrator role:
 
 ```powershell
+git clone https://github.com/CodyRWhite/Azure.git
+cd Azure/automations/topdesk-asset-sync/Deployment
+
 Connect-AzAccount
 Set-AzContext -Subscription "YOUR-SUBSCRIPTION"
 
 $account  = Get-AzResource -ResourceGroupName "YOUR-GROUP" -ResourceType "Microsoft.Automation/automationAccounts" -Name "YOUR-ACCOUNT"
 $identity = $account.Identity.PrincipalId
-$graph    = (Invoke-AzRestMethod -Uri "https://graph.microsoft.com/v1.0/servicePrincipals(appId='00000003-0000-0000-c000-000000000000')").Content | ConvertFrom-Json
-$role     = $graph.appRoles | Where-Object value -eq "DeviceManagementManagedDevices.Read.All"
-$body     = @{ principalId = $identity; resourceId = $graph.id; appRoleId = $role.id } | ConvertTo-Json
-Invoke-AzRestMethod -Method POST -Uri "https://graph.microsoft.com/v1.0/servicePrincipals/$identity/appRoleAssignments" -Payload $body
+
+./Grant-AssetSyncPermissions.ps1 -PrincipalId $identity
 ```
 
-The last command answers with status code 201 when it worked.
+It answers with `Granted`, or `Present` if the permission was there already. Running it again is safe.
 
 ## 3. Add Your Other Subscriptions
 
-Servers in more than one subscription? The button covers only the one you deployed to. Repeat this for each of the others, or
-their servers count as gone:
+Servers in more than one subscription? The button covers only the one you deployed to. Name **all** the others, or their
+servers count as gone. Run it with `-WhatIf` first to see what it would grant, then without:
 
 ```powershell
-New-AzRoleAssignment -ObjectId $identity -RoleDefinitionName "Reader" -Scope "/subscriptions/OTHER-SUBSCRIPTION-ID"
+./Grant-AssetSyncPermissions.ps1 -PrincipalId $identity -ServerSubscriptionId "OTHER-SUBSCRIPTION-ID", "ANOTHER-ID" -WhatIf
 ```
 
-## 4. Do a Dry Run
+This needs Owner, User Access Administrator or Role Based Access Control Administrator on each of those subscriptions.
+
+## 4. Tag Your ESXi Hosts (Optional)
+
+Only for a vCenter that's connected through Azure Arc. Azure doesn't know the serial number of an ESXi host, so you add it as
+a tag. Do this **before** you turn on servers: a host without a serial counts as gone, and its asset in TOPdesk can be archived.
+
+```powershell
+Copy-Item esxi-host-tags.example.json esxi-host-tags.json
+# Fill in your hosts, then look at the report:
+./Set-EsxiHostTags.ps1 -SubscriptionId "YOUR-SUBSCRIPTION-ID"
+# Happy with it? Write the tags:
+./Set-EsxiHostTags.ps1 -SubscriptionId "YOUR-SUBSCRIPTION-ID" -Apply
+```
+
+Take each serial from the server itself, not from TOPdesk. The
+[notes on host tags](../automations/topdesk-asset-sync/README.md#esxi-host-tags) say where to look and what goes in the file.
+
+## 5. Do a Dry Run
 
 ```powershell
 $target = @{ ResourceGroupName = "YOUR-GROUP"; AutomationAccountName = "YOUR-ACCOUNT" }
@@ -100,7 +119,7 @@ portal and check these:
 - **The warnings** about conflicts and laptop models make sense. Windows calls some laptops `Mobile`, which the runbook doesn't
   know: see the [note on chassis values](../automations/topdesk-asset-sync/README.md#log-analytics-columns).
 
-## 5. Go Live in Stages
+## 6. Go Live in Stages
 
 Start small, and look at some assets in TOPdesk after each run. The first real run leaves servers, corrections and archiving out:
 
@@ -111,11 +130,11 @@ Start-AzAutomationRunbook @target -Name "Sync-HelpdeskAssets" -Parameters $first
 
 Then turn these on **one at a time**, with a dry run before each:
 
-1. **Servers:** leave out `SkipServers`.
+1. **Servers:** leave out `SkipServers`. ESXi hosts need their [tags](#4-tag-your-esxi-hosts-optional) first.
 2. **Corrections:** leave out `MaxTemplateCorrections`. Assets on the wrong template are then replaced, 10 per run at most.
 3. **Archiving:** leave out `SkipArchivePass`. Keep it for as long as you use `SkipServers`, or your servers count as gone.
 
-## 6. Run It Every Night
+## 7. Run It Every Night
 
 Do this last, when a full run does what you expect:
 

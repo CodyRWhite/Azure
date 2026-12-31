@@ -13,6 +13,8 @@ wrong template.
 | `Deployment/azuredeploy.json` | The template behind the Deploy to Azure button |
 | `Deployment/sync-config.example.json` | The one configuration file; every environment value is here |
 | `Deployment/HelpdeskSync-ServerExclusions.example.json` | Optional server lists |
+| `Deployment/Grant-AssetSyncPermissions.ps1` | Gives the managed identity its permissions |
+| `Deployment/Set-EsxiHostTags.ps1`, `esxi-host-tags.example.json` | Tags Arc-connected ESXi hosts with their serial and hardware; only needed if you have such hosts |
 | `Tests/` | Pester 5+ tests; no live calls |
 | `docs/Sync-HelpdeskAssets.md` | How the sync decides things, and API behaviours to know |
 
@@ -39,6 +41,18 @@ The button creates the Azure resources and roles in this list. The rest stays wi
 
 ## Permissions
 
+`Deployment/Grant-AssetSyncPermissions.ps1` grants the managed identity its permissions and leaves those
+it already has. The button grants the workspace, vault and subscription roles, so after the button you
+only need it for the Graph role and for other subscriptions. Add `-WhatIf` to see what it would do. The
+vault must use the Azure RBAC permission model.
+
+```powershell
+.\Grant-AssetSyncPermissions.ps1 -PrincipalId "<object-id>" -ServerSubscriptionId "<subscription-id>", "<subscription-id>"
+```
+
+Without the button, also give it `-WorkspaceResourceId` and `-KeyVaultResourceId`. Do not grant a role
+that way before you press the button: the deployment then fails on the role that exists already.
+
 | Who | Needs |
 |---|---|
 | Managed identity | Graph application role `DeviceManagementManagedDevices.Read.All`, with admin consent |
@@ -48,6 +62,8 @@ The button creates the Azure resources and roles in this list. The rest stays wi
 | TOPdesk operator | Asset Management read, write, create and archive on every template used |
 | | Persons read (without it, devices sync but no user is linked) |
 | Person running `Migration/` | Read access to the two Key Vault secrets |
+| Person granting | `User Access Administrator` or `Owner` on each scope, and `Privileged Role Administrator` for the Graph role |
+| Person tagging ESXi hosts | Write access to the host resources |
 
 ## Configuration
 
@@ -99,6 +115,9 @@ the last 45 days is used.
 | | `NetworkAdapters` | JSON array with `MacAddress` and `NetIPv4Adress` (spelled this way) |
 | | `Volumes` | JSON array with `Drive`, `SizeGB`, `FreeGB` |
 
+`Memory` is read as GB. A value of 1048576 or more is taken to be bytes (Linux agents report bytes) and
+is rounded to whole GB.
+
 The chassis values recognised are the keys of `$chassisDeviceTypes` in the script. Windows' own value for a
 laptop, `Mobile`, is not among them, and neither are the numeric codes. A value that is not listed carries no signal, and the device falls through to the model patterns. Check what your table
 holds before the first run and add any missing value.
@@ -111,7 +130,27 @@ detail on servers.
 | Resource | Tags | Use |
 |---|---|---|
 | Azure VMs, Arc machines | `City`, `Datacenter` | Site |
-| Arc-connected ESXi hosts | `SerialNumber`, `Make`, `Model`, `CpuModel`, `CpuCores`, `MemoryGB` | Hardware identity, which Azure does not report for these hosts. An untagged host is not synced |
+| Arc-connected ESXi hosts | `SerialNumber`, `Make`, `Model`, `CpuModel`, `CpuCores`, `MemoryGB` | Hardware identity, which Azure does not report for these hosts. A host without `SerialNumber` is not synced |
+
+### ESXi Host Tags
+
+Skip this if you have no vCenter connected through Azure Arc. Otherwise tag the hosts **before** you turn
+on the server sync: a host without a serial counts as absent, and its existing asset can be archived.
+
+1. **List your hosts.** Copy `Deployment/esxi-host-tags.example.json` to `esxi-host-tags.json` and fill it
+   in. Do not commit it. `HostName` and `SerialNumber` are required; `CpuCores` is physical cores and
+   `MemoryGB` a number. The host name is the short one, or the whole IP address if vCenter knows the host
+   by that. Tag names are case-sensitive, and the script refuses names the sync does not read.
+2. **Check each serial at the source:** the server's management controller, the vSphere client or
+   `esxcli hardware platform get`. Not TOPdesk, or a wrong serial there would confirm itself.
+3. **Look at the report, then apply it.** Other tags on the hosts are kept.
+
+```powershell
+.\Set-EsxiHostTags.ps1 -SubscriptionId "<subscription-id>"
+.\Set-EsxiHostTags.ps1 -SubscriptionId "<subscription-id>" -Apply
+```
+
+Run it again when a host is added, replaced or reconnected to Azure Arc.
 
 ## Template Fields
 
@@ -159,5 +198,6 @@ from the prerequisites through a dry run to a nightly schedule.
 - If a person lookup returns someone without an exact email match, the first result is linked.
 - `Migration/` and the runbook use public Azure endpoints; sovereign clouds need changes.
 - This version has not been run against a live environment, and neither has the Deploy to Azure button.
-- The tests cover the structure of the Azure template, configuration, model patterns and template correction. Collection, server matching
-  and the archive pass have no automated tests.
+- The tests cover the structure of the Azure template, configuration, model patterns, memory units,
+  template correction, and the permission and tagging scripts, those last two against simulated Azure
+  answers. Collection, server matching and the archive pass have no automated tests.
