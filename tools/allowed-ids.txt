@@ -3,3 +3,5 @@
 acdd72a7-3385-48ef-bd42-f606fba81ae7  # built-in role: Reader
 00000003-0000-0000-c000-000000000000  # Microsoft Graph itself, the same in every tenant
 2f51be20-0bb4-4fed-bf7b-db946066c75e  # Graph application permission: DeviceManagementManagedDevices.Read.All
+4633458b-17de-408a-b874-0445c86b69e6  # built-in role: Key Vault Secrets User
+73c42c96-874c-492b-b04d-ab87d138a893  # built-in role: Log Analytics Reader
