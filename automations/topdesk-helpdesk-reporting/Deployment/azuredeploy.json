@@ -1,0 +1,522 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "description": "Deploys the TOPdesk helpdesk reports with everything they need in Azure. It starts, schedules and publishes nothing."
+  },
+  "parameters": {
+    "resourceGroupName": {
+      "type": "string",
+      "defaultValue": "rg-topdesk-helpdesk-reporting",
+      "metadata": {
+        "description": "Resource group for everything below. It is created if it doesn't exist."
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[deployment().location]",
+      "metadata": {
+        "description": "Azure region for the new resources."
+      }
+    },
+    "automationAccountName": {
+      "type": "string",
+      "defaultValue": "aa-topdesk-helpdesk-reporting",
+      "metadata": {
+        "description": "Automation account to create."
+      }
+    },
+    "keyVaultName": {
+      "type": "string",
+      "defaultValue": "[format('kv-tdr-{0}', uniqueString(subscription().id, parameters('resourceGroupName')))]",
+      "minLength": 3,
+      "maxLength": 24,
+      "metadata": {
+        "description": "Key Vault to create. The name must be free in all of Azure."
+      }
+    },
+    "topDeskHost": {
+      "type": "string",
+      "minLength": 1,
+      "metadata": {
+        "description": "Host name of your TOPdesk, such as helpdesk.example.com, without https:// and without a path."
+      }
+    },
+    "topDeskLoginName": {
+      "type": "securestring",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Login name of the TOPdesk operator for these reports. Leave it empty on a later deployment to keep the stored one."
+      }
+    },
+    "topDeskApplicationPassword": {
+      "type": "securestring",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Application password of that operator, not its normal password. Leave it empty on a later deployment to keep the stored one."
+      }
+    },
+    "sharePointHostName": {
+      "type": "string",
+      "minLength": 1,
+      "metadata": {
+        "description": "Host name of your SharePoint, such as yourcompany.sharepoint.com."
+      }
+    },
+    "sharePointSitePath": {
+      "type": "string",
+      "minLength": 1,
+      "metadata": {
+        "description": "Path of the site for the reports, such as /sites/helpdesk-reports."
+      }
+    },
+    "libraryName": {
+      "type": "string",
+      "defaultValue": "Documents",
+      "metadata": {
+        "description": "Document library on that site. If no library has this name, the first one of the site is used."
+      }
+    },
+    "reportFolder": {
+      "type": "string",
+      "defaultValue": "Helpdesk Reports",
+      "metadata": {
+        "description": "Folder in the library for the complete pages. It must hold nothing else."
+      }
+    },
+    "webPartFolder": {
+      "type": "string",
+      "defaultValue": "Helpdesk Reports (Web Part)",
+      "metadata": {
+        "description": "Folder in the library for the version that a web part can show. It must hold nothing else, and differ from the first one."
+      }
+    },
+    "organizationName": {
+      "type": "string",
+      "minLength": 1,
+      "metadata": {
+        "description": "Name at the top of every page."
+      }
+    },
+    "historyStartsOn": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 10,
+      "metadata": {
+        "description": "First day with usable tickets, as YYYY-MM-DD. A backfill starts there."
+      }
+    },
+    "fiscalYearStartMonth": {
+      "type": "int",
+      "defaultValue": 1,
+      "minValue": 1,
+      "maxValue": 12,
+      "metadata": {
+        "description": "Month in which your fiscal year starts, 1 for January. A fiscal year is named for the year it ends in."
+      }
+    },
+    "retentionYears": {
+      "type": "int",
+      "defaultValue": 5,
+      "minValue": 1,
+      "metadata": {
+        "description": "Fiscal years to keep besides the current one. Each run deletes older year folders."
+      }
+    },
+    "showPersonNames": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Show the names of operators and requestors. Leave it off unless you have settled that you may."
+      }
+    },
+    "agedIncidentPlan": {
+      "type": "int",
+      "defaultValue": 10,
+      "minValue": 0,
+      "metadata": {
+        "description": "Planned number of incidents that are open for more than a month."
+      }
+    },
+    "specialistCategory": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "One ticket category that the operator tables are also shown without. Leave it empty for none."
+      }
+    },
+    "importDate": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Leave out all tickets created on this day, as YYYY-MM-DD, for a bulk import from an older system. Leave it empty for none."
+      }
+    },
+    "excludedSubcategories": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "Subcategories to leave out, such as [\"Monitoring\"]."
+      }
+    },
+    "excludedCallers": {
+      "type": "array",
+      "defaultValue": [
+        "noreply",
+        "postmaster",
+        "MAILER-DAEMON"
+      ],
+      "metadata": {
+        "description": "Callers to leave out, for tickets that no person raised."
+      }
+    },
+    "accentColors": {
+      "type": "object",
+      "defaultValue": {
+        "light": "#475569",
+        "lightSoft": "#e2e8f0",
+        "dark": "#a9b8cc",
+        "darkSoft": "#26313d"
+      },
+      "metadata": {
+        "description": "Accent colours as #rrggbb, for light and dark mode."
+      }
+    },
+    "mail": {
+      "type": "object",
+      "defaultValue": {
+        "recipients": [],
+        "sender": "",
+        "endpoint": "",
+        "landingUrl": "",
+        "landingParameter": "doc"
+      },
+      "metadata": {
+        "description": "Optional mail after each publication. An empty list of recipients sends none. The README explains each part and the role that mail needs."
+      }
+    },
+    "runbookUri": {
+      "type": "string",
+      "defaultValue": "https://raw.githubusercontent.com/CodyRWhite/Azure/main/automations/topdesk-helpdesk-reporting/Runbooks/Publish-HelpdeskReports.ps1",
+      "metadata": {
+        "description": "Address of the runbook. Change it only if you use your own copy."
+      }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Resources/resourceGroups",
+      "apiVersion": "2022-09-01",
+      "name": "[parameters('resourceGroupName')]",
+      "location": "[parameters('location')]"
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "topdesk-helpdesk-reporting",
+      "resourceGroup": "[parameters('resourceGroupName')]",
+      "dependsOn": [
+        "[subscriptionResourceId('Microsoft.Resources/resourceGroups', parameters('resourceGroupName'))]"
+      ],
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "automationAccountName": {
+            "value": "[parameters('automationAccountName')]"
+          },
+          "keyVaultName": {
+            "value": "[parameters('keyVaultName')]"
+          },
+          "topDeskHost": {
+            "value": "[parameters('topDeskHost')]"
+          },
+          "topDeskLoginName": {
+            "value": "[parameters('topDeskLoginName')]"
+          },
+          "topDeskApplicationPassword": {
+            "value": "[parameters('topDeskApplicationPassword')]"
+          },
+          "sharePointHostName": {
+            "value": "[parameters('sharePointHostName')]"
+          },
+          "sharePointSitePath": {
+            "value": "[parameters('sharePointSitePath')]"
+          },
+          "libraryName": {
+            "value": "[parameters('libraryName')]"
+          },
+          "reportFolder": {
+            "value": "[parameters('reportFolder')]"
+          },
+          "webPartFolder": {
+            "value": "[parameters('webPartFolder')]"
+          },
+          "organizationName": {
+            "value": "[parameters('organizationName')]"
+          },
+          "historyStartsOn": {
+            "value": "[parameters('historyStartsOn')]"
+          },
+          "fiscalYearStartMonth": {
+            "value": "[parameters('fiscalYearStartMonth')]"
+          },
+          "retentionYears": {
+            "value": "[parameters('retentionYears')]"
+          },
+          "showPersonNames": {
+            "value": "[parameters('showPersonNames')]"
+          },
+          "agedIncidentPlan": {
+            "value": "[parameters('agedIncidentPlan')]"
+          },
+          "specialistCategory": {
+            "value": "[parameters('specialistCategory')]"
+          },
+          "importDate": {
+            "value": "[parameters('importDate')]"
+          },
+          "excludedSubcategories": {
+            "value": "[parameters('excludedSubcategories')]"
+          },
+          "excludedCallers": {
+            "value": "[parameters('excludedCallers')]"
+          },
+          "accentColors": {
+            "value": "[parameters('accentColors')]"
+          },
+          "mail": {
+            "value": "[parameters('mail')]"
+          },
+          "runbookUri": {
+            "value": "[parameters('runbookUri')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "parameters": {
+            "location": {
+              "type": "string"
+            },
+            "automationAccountName": {
+              "type": "string"
+            },
+            "keyVaultName": {
+              "type": "string"
+            },
+            "topDeskHost": {
+              "type": "string"
+            },
+            "topDeskLoginName": {
+              "type": "securestring"
+            },
+            "topDeskApplicationPassword": {
+              "type": "securestring"
+            },
+            "sharePointHostName": {
+              "type": "string"
+            },
+            "sharePointSitePath": {
+              "type": "string"
+            },
+            "libraryName": {
+              "type": "string"
+            },
+            "reportFolder": {
+              "type": "string"
+            },
+            "webPartFolder": {
+              "type": "string"
+            },
+            "organizationName": {
+              "type": "string"
+            },
+            "historyStartsOn": {
+              "type": "string"
+            },
+            "fiscalYearStartMonth": {
+              "type": "int"
+            },
+            "retentionYears": {
+              "type": "int"
+            },
+            "showPersonNames": {
+              "type": "bool"
+            },
+            "agedIncidentPlan": {
+              "type": "int"
+            },
+            "specialistCategory": {
+              "type": "string"
+            },
+            "importDate": {
+              "type": "string"
+            },
+            "excludedSubcategories": {
+              "type": "array"
+            },
+            "excludedCallers": {
+              "type": "array"
+            },
+            "accentColors": {
+              "type": "object"
+            },
+            "mail": {
+              "type": "object"
+            },
+            "runbookUri": {
+              "type": "string"
+            }
+          },
+          "variables": {
+            "runtimeName": "HelpdeskReporting-PowerShell-74",
+            "keyVaultSecretsUser": "4633458b-17de-408a-b874-0445c86b69e6",
+            "settings": "[string(createArray(string(createObject('TopDeskHost', parameters('topDeskHost'), 'KeyVaultName', parameters('keyVaultName'), 'TopDeskUserSecret', 'TopDeskApiUserName', 'TopDeskPasswordSecret', 'TopDeskApiPassword', 'ManagedIdentityClientId', '', 'SiteHostName', parameters('sharePointHostName'), 'SitePath', parameters('sharePointSitePath'), 'LibraryName', parameters('libraryName'), 'StyledFolder', parameters('reportFolder'), 'WebPartFolder', parameters('webPartFolder'), 'RetentionYears', parameters('retentionYears'), 'HistoryStartsOn', parameters('historyStartsOn'), 'FiscalYearStartMonth', parameters('fiscalYearStartMonth'), 'OrganizationName', parameters('organizationName'), 'AccentColor', parameters('accentColors').light, 'AccentSoftColor', parameters('accentColors').lightSoft, 'AccentColorDark', parameters('accentColors').dark, 'AccentSoftColorDark', parameters('accentColors').darkSoft, 'AgedIncidentPlan', parameters('agedIncidentPlan'), 'SpecialistCategory', parameters('specialistCategory'), 'ImportDate', parameters('importDate'), 'ExcludedSubcategories', parameters('excludedSubcategories'), 'ExcludedCallers', parameters('excludedCallers'), 'ShowPersonNames', parameters('showPersonNames'), 'NotifyTo', parameters('mail').recipients, 'NotifyFrom', parameters('mail').sender, 'AcsEndpoint', parameters('mail').endpoint, 'ReportLandingUrl', parameters('mail').landingUrl, 'ReportDocParameter', parameters('mail').landingParameter))))]"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Automation/automationAccounts",
+              "apiVersion": "2024-10-23",
+              "name": "[parameters('automationAccountName')]",
+              "location": "[parameters('location')]",
+              "identity": {
+                "type": "SystemAssigned"
+              },
+              "properties": {
+                "sku": {
+                  "name": "Basic"
+                }
+              }
+            },
+            {
+              "type": "Microsoft.KeyVault/vaults",
+              "apiVersion": "2023-07-01",
+              "name": "[parameters('keyVaultName')]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "tenantId": "[subscription().tenantId]",
+                "sku": {
+                  "family": "A",
+                  "name": "standard"
+                },
+                "enableRbacAuthorization": true
+              }
+            },
+            {
+              "condition": "[not(empty(parameters('topDeskLoginName')))]",
+              "type": "Microsoft.KeyVault/vaults/secrets",
+              "apiVersion": "2023-07-01",
+              "name": "[format('{0}/{1}', parameters('keyVaultName'), 'TopDeskApiUserName')]",
+              "dependsOn": [
+                "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]"
+              ],
+              "properties": {
+                "value": "[parameters('topDeskLoginName')]"
+              }
+            },
+            {
+              "condition": "[not(empty(parameters('topDeskApplicationPassword')))]",
+              "type": "Microsoft.KeyVault/vaults/secrets",
+              "apiVersion": "2023-07-01",
+              "name": "[format('{0}/{1}', parameters('keyVaultName'), 'TopDeskApiPassword')]",
+              "dependsOn": [
+                "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]"
+              ],
+              "properties": {
+                "value": "[parameters('topDeskApplicationPassword')]"
+              }
+            },
+            {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]",
+              "name": "[guid(resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName')), resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName')), variables('keyVaultSecretsUser'))]",
+              "dependsOn": [
+                "[resourceId('Microsoft.KeyVault/vaults', parameters('keyVaultName'))]",
+                "[resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName'))]"
+              ],
+              "properties": {
+                "principalId": "[reference(resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName')), '2024-10-23', 'Full').identity.principalId]",
+                "principalType": "ServicePrincipal",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('keyVaultSecretsUser'))]"
+              }
+            },
+            {
+              "type": "Microsoft.Automation/automationAccounts/runtimeEnvironments",
+              "apiVersion": "2024-10-23",
+              "name": "[format('{0}/{1}', parameters('automationAccountName'), variables('runtimeName'))]",
+              "location": "[parameters('location')]",
+              "dependsOn": [
+                "[resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName'))]"
+              ],
+              "properties": {
+                "description": "PowerShell for the TOPdesk helpdesk reports",
+                "runtime": {
+                  "language": "PowerShell",
+                  "version": "7.4"
+                },
+                "defaultPackages": {
+                  "Az": "12.3.0"
+                }
+              }
+            },
+            {
+              "type": "Microsoft.Automation/automationAccounts/variables",
+              "apiVersion": "2024-10-23",
+              "name": "[format('{0}/HelpdeskReporting-Config', parameters('automationAccountName'))]",
+              "dependsOn": [
+                "[resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName'))]"
+              ],
+              "properties": {
+                "description": "Settings of the TOPdesk helpdesk reports, as JSON text",
+                "isEncrypted": false,
+                "value": "[substring(variables('settings'), 1, sub(length(variables('settings')), 2))]"
+              }
+            },
+            {
+              "type": "Microsoft.Automation/automationAccounts/runbooks",
+              "apiVersion": "2024-10-23",
+              "name": "[format('{0}/Publish-HelpdeskReports', parameters('automationAccountName'))]",
+              "location": "[parameters('location')]",
+              "dependsOn": [
+                "[resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName'))]",
+                "[resourceId('Microsoft.Automation/automationAccounts/runtimeEnvironments', parameters('automationAccountName'), variables('runtimeName'))]"
+              ],
+              "properties": {
+                "description": "Publishes monthly, quarterly and yearly helpdesk reports from TOPdesk to SharePoint. A plain start is a dry run.",
+                "runbookType": "PowerShell",
+                "runtimeEnvironment": "[variables('runtimeName')]",
+                "logProgress": false,
+                "logVerbose": true,
+                "publishContentLink": {
+                  "uri": "[parameters('runbookUri')]"
+                }
+              }
+            }
+          ],
+          "outputs": {
+            "principalId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Automation/automationAccounts', parameters('automationAccountName')), '2024-10-23', 'Full').identity.principalId]"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "principalId": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(subscriptionResourceId('Microsoft.Resources/resourceGroups', parameters('resourceGroupName')), 'Microsoft.Resources/deployments', 'topdesk-helpdesk-reporting')).outputs.principalId.value]",
+      "metadata": {
+        "description": "Object ID of the identity, for the SharePoint permission."
+      }
+    }
+  }
+}

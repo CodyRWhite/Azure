@@ -1,0 +1,38 @@
+{
+    "TopDeskHost": "yourcompany.topdesk.net",
+
+    "KeyVaultName": "your-key-vault",
+    "TopDeskUserSecret": "TopDeskApiUserName",
+    "TopDeskPasswordSecret": "TopDeskApiPassword",
+
+    "ManagedIdentityClientId": "",
+
+    "SiteHostName": "yourcompany.sharepoint.com",
+    "SitePath": "/sites/your-reporting-site",
+    "LibraryName": "Documents",
+    "StyledFolder": "Helpdesk Reports",
+    "WebPartFolder": "Helpdesk Reports (Web Part)",
+
+    "RetentionYears": 5,
+    "HistoryStartsOn": "YYYY-MM-DD",
+    "FiscalYearStartMonth": 1,
+
+    "OrganizationName": "Your Company IT",
+    "AccentColor": "#475569",
+    "AccentSoftColor": "#e2e8f0",
+    "AccentColorDark": "#a9b8cc",
+    "AccentSoftColorDark": "#26313d",
+
+    "AgedIncidentPlan": 10,
+    "SpecialistCategory": "",
+    "ImportDate": "",
+    "ExcludedSubcategories": [],
+    "ExcludedCallers": ["noreply", "postmaster", "MAILER-DAEMON"],
+    "ShowPersonNames": false,
+
+    "NotifyTo": [],
+    "NotifyFrom": "",
+    "AcsEndpoint": "",
+    "ReportLandingUrl": "",
+    "ReportDocParameter": "doc"
+}

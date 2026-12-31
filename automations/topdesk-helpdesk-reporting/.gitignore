@@ -1,0 +1,5 @@
+# The filled-in settings, fonts of your own, and a preview: real names and data
+Source/HelpdeskReporting/config/HelpdeskReporting.settings.json
+Source/HelpdeskReporting/config/fonts-embedded.css
+Source/HelpdeskReporting/tools/facts.json
+preview/
