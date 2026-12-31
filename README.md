@@ -14,7 +14,7 @@ Each piece stands on its own: it comes with its own notes and tests, and you dep
 - **Nothing runs until you say so.** The button starts and schedules nothing, so the first run is yours to choose.
 - **Look before it writes.** Both TOPdesk runbooks do a dry run unless you ask for the real one.
 - **Sign-ins stay in Azure.** The tools run with managed identities, and the TOPdesk login is kept in Key Vault.
-- **Test without Azure.** The tests run offline with made-up data, and no sign-in.
+- **Test without Azure.** The tests run offline, with made-up data and without a sign-in.
 
 <p align="center">
   <picture>
@@ -28,8 +28,8 @@ Each piece stands on its own: it comes with its own notes and tests, and you dep
 ## Status
 
 > [!NOTE]
-> **The repository is new.** Nothing here has been tried on a live environment yet. The tests run offline with made-up data.
-> The published versions, the buttons and the steps in the guides haven't been run against a real environment.
+> **The repository is new.** The versions published here, the buttons and the steps in the guides haven't been run against a
+> real environment yet. The tests run offline with made-up data.
 
 KQL queries and alert rules are planned: the first query isn't written yet.
 
