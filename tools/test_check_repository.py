@@ -33,6 +33,8 @@ class Problems(unittest.TestCase):
         self.assertNotIn(SOME_ID, found[0].lower())
         self.assertEqual([], self.check({"a.bicep": SOME_ID, "tools/allowed-ids.txt": SOME_ID + "  # public"}))
         self.assertEqual([], self.check({"a.bicep": "00000000-0000-0000-0000-000000000000"}))
+        self.assertEqual([], self.check({"a.json": '"00000000-0000-0000-0000-0000000000a1"'}))
+        self.assertEqual(1, len(self.check({"a.json": '"00000000-0000-0000-0000-%s"' % "123400000001"})))
 
     def test_broken_files(self):
         for name, text in {"a.json": "{", "a.kql": "Heartbeat", "a.md": "[x](gone.md)", "b.md": '<img src="gone.svg">',
