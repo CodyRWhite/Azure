@@ -2,7 +2,7 @@
   "name": "Azure",
   "tagline": "Automations and Log Analytics, kept as code in one place.",
   "introduction": "{name} is one repository for Azure work, so there's a single place to look. Each piece stands on its own: it comes with its own notes and tests, and you deploy only what you need.",
-  "notice": "**The repository is new.** The automations here haven't been tried on a live environment yet. The first queries are planned.",
+  "notice": "**The repository is new.** Nothing here has been tried on a live environment yet. The first queries are planned.",
   "banner": "docs/images/wiki/banner.svg",
   "start": [
     {
@@ -53,6 +53,13 @@
       "group": "Deploy",
       "icon": "docs/images/wiki/topdesk-helpdesk-reporting.svg",
       "summary": "From the Deploy to Azure button to monthly service desk reports in SharePoint."
+    },
+    {
+      "title": "Enhanced Inventory",
+      "file": "docs/enhanced-inventory.md",
+      "group": "Deploy",
+      "icon": "docs/images/wiki/enhanced-inventory.svg",
+      "summary": "From the Deploy to Azure button to hardware, software and security details of your devices in Log Analytics."
     },
     {
       "title": "Working Safely",

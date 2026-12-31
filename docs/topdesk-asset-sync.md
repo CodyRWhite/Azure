@@ -19,7 +19,7 @@ TOPdesk as assets, and keeps them up to date. This guide takes you from a button
 | Entra | Somebody with at least the Privileged Role Administrator role, once, for the Intune permission |
 | TOPdesk | An asset template each for laptops, workstations, mobile devices and servers |
 | TOPdesk | An operator for this tool only, with an application password |
-| Inventory | An agent that writes hardware details of your devices to Log Analytics. It is **not** included |
+| Inventory | An agent that writes hardware details of your devices to Log Analytics. [Enhanced Inventory](enhanced-inventory.md) is one that fits |
 | Your computer | Git, and PowerShell 7.4 or newer with the modules `Az.Accounts`, `Az.Resources` and `Az.Automation`, or PowerShell in the Azure portal's Cloud Shell |
 
 The [README of the automation](../automations/topdesk-asset-sync/README.md) lists the inventory columns, the template fields and
