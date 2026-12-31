@@ -1,0 +1,20 @@
+[
+  {
+    "HostName": "example-esx-01",
+    "SerialNumber": "example-serial-0001",
+    "Make": "example-vendor",
+    "Model": "example-model rack server",
+    "CpuModel": "example-cpu 16-core 2.40GHz",
+    "CpuCores": 32,
+    "MemoryGB": 512
+  },
+  {
+    "HostName": "example-esx-02",
+    "SerialNumber": "example-serial-0002",
+    "Make": "example-vendor",
+    "Model": "example-model rack server",
+    "CpuModel": "example-cpu 16-core 2.40GHz",
+    "CpuCores": 32,
+    "MemoryGB": 512
+  }
+]

@@ -53,7 +53,7 @@ only adds detail.
 | 1 | vCenter inventory | `smbiosUuid` |
 | 2 | Azure Local nodes | `serialNumber` |
 | 3 | Azure VMs | `vmId`, which equals the guest SMBIOS UUID |
-| 4 | ESXi hosts | `SerialNumber` tag |
+| 4 | ESXi hosts | `SerialNumber` tag, set with `Deployment/Set-EsxiHostTags.ps1` |
 | 5 | Azure Arc | `detectedProperties.serialNumber` |
 
 Virtual machines are keyed on SMBIOS UUID, physical machines on hardware serial. Each field then takes
