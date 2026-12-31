@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="560" viewBox="0 0 360 560" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title id="t">Where the asset sync gets its data</title>
+<desc id="d">Intune knows the devices, Log Analytics has the hardware details and Azure knows the servers. The asset sync combines them, and creates, updates or archives assets in TOPdesk.</desc>
+<defs><marker id="line" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6A8CDF"/></marker><marker id="green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#48BB78"/></marker><marker id="red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FC8181"/></marker><marker id="amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F6AD55"/></marker></defs>
+<rect width="360" height="560" rx="14" fill="#1B242F"/>
+<rect x="12" y="14" width="336" height="60" rx="9" fill="#212D3F" stroke="#6A8CDF" stroke-width="1.5"/>
+<text x="180.0" y="41.5" font-size="15" fill="#F1EDED" font-weight="700" text-anchor="middle">Intune</text>
+<text x="180.0" y="60.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">devices, users and compliance</text>
+<rect x="12" y="84" width="336" height="60" rx="9" fill="#212D3F" stroke="#6A8CDF" stroke-width="1.5"/>
+<text x="180.0" y="111.5" font-size="15" fill="#F1EDED" font-weight="700" text-anchor="middle">Log Analytics</text>
+<text x="180.0" y="130.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">hardware details from the inventory</text>
+<rect x="12" y="154" width="336" height="60" rx="9" fill="#212D3F" stroke="#6A8CDF" stroke-width="1.5"/>
+<text x="180.0" y="181.5" font-size="15" fill="#F1EDED" font-weight="700" text-anchor="middle">Azure</text>
+<text x="180.0" y="200.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">VMs, Arc, Azure Local and vCenter</text>
+<path d="M180 214V246" fill="none" stroke="#6A8CDF" stroke-width="2" marker-end="url(#line)"/>
+<rect x="12" y="248" width="336" height="82" rx="9" fill="#212D3F" stroke="#6A8CDF" stroke-width="1.5"/>
+<text x="180.0" y="277.5" font-size="15" fill="#F1EDED" font-weight="700" text-anchor="middle">Asset sync</text>
+<text x="180.0" y="296.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">matches the devices to their assets</text>
+<text x="180.0" y="314.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">and picks the right template</text>
+<path d="M180 330V360" fill="none" stroke="#6A8CDF" stroke-width="2" marker-end="url(#line)"/>
+<rect x="12" y="362" width="336" height="56" rx="9" fill="#212D3F" stroke="#48BB78" stroke-width="1.5"/>
+<text x="180.0" y="387.5" font-size="15" fill="#F1EDED" font-weight="700" text-anchor="middle">Create</text>
+<text x="180.0" y="406.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">the asset is not in TOPdesk yet</text>
+<rect x="12" y="426" width="336" height="56" rx="9" fill="#212D3F" stroke="#6A8CDF" stroke-width="1.5"/>
+<text x="180.0" y="451.5" font-size="15" fill="#F1EDED" font-weight="700" text-anchor="middle">Update</text>
+<text x="180.0" y="470.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">the asset is there already</text>
+<rect x="12" y="490" width="336" height="56" rx="9" fill="#212D3F" stroke="#F6AD55" stroke-width="1.5"/>
+<text x="180.0" y="515.5" font-size="15" fill="#F1EDED" font-weight="700" text-anchor="middle">Archive</text>
+<text x="180.0" y="534.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">the run did not see the device</text>
+</svg>

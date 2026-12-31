@@ -168,6 +168,15 @@ New-AzAutomationSchedule @target -Name "HelpdeskReports-Monthly" -StartTime $fir
 Register-AzAutomationScheduledRunbook @target -RunbookName "Publish-HelpdeskReports" -ScheduleName "HelpdeskReports-Monthly" -Parameters @{ WhatIfMode = $false }
 ```
 
+With a fiscal year that starts in January, the runs publish this:
+
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="images/guides/report-calendar-phone-dark.svg">
+  <source media="(max-width: 600px)" srcset="images/guides/report-calendar-phone-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="images/guides/report-calendar-dark.svg">
+  <img alt="Each run publishes the month before it. The runs of April, July, October and January also close a quarter, and the run of January closes the year. In between, the open quarter and year are published to date." src="images/guides/report-calendar-light.svg">
+</picture>
+
 Keep the schedule in UTC. The job takes its date from a clock in UTC, so another time zone can make it report the wrong month.
 
 Set an alert for failed jobs too, so that a missing report doesn't go unnoticed. Azure stops a job after three hours and gives it

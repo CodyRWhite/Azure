@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="484" viewBox="0 0 800 484" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title id="t">What the Function App checks</title>
+<desc id="d">For a workstation: the tenant, the format of the device ID, whether Entra ID knows the device and whether it is enabled. For a server: the resource ID, the subscription, whether Azure finds it, whether Arc is connected or the VM is deployed, and the machine ID. One no, and the upload is refused with HTTP 403.</desc>
+<defs><marker id="line" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4468BB"/></marker><marker id="green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#276749"/></marker><marker id="red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#B42323"/></marker><marker id="amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#975A16"/></marker></defs>
+<rect width="800" height="484" rx="14" fill="#EDEAEA"/>
+<rect x="40" y="24" width="340" height="232" rx="9" fill="#FFFFFF" stroke="#4468BB" stroke-width="1.5"/>
+<text x="210.0" y="53" font-size="15" fill="#1B242F" font-weight="700" text-anchor="middle">Upload from a workstation</text>
+<circle cx="66" cy="82" r="12" fill="#4468BB"/>
+<text x="66" y="86.5" font-size="13" fill="#EDEAEA" font-weight="700" text-anchor="middle">1</text>
+<text x="88" y="86.5" font-size="14" fill="#1B242F" font-weight="400" text-anchor="start">It names your tenant</text>
+<circle cx="66" cy="118" r="12" fill="#4468BB"/>
+<text x="66" y="122.5" font-size="13" fill="#EDEAEA" font-weight="700" text-anchor="middle">2</text>
+<text x="88" y="122.5" font-size="14" fill="#1B242F" font-weight="400" text-anchor="start">The device ID has the right format</text>
+<circle cx="66" cy="154" r="12" fill="#4468BB"/>
+<text x="66" y="158.5" font-size="13" fill="#EDEAEA" font-weight="700" text-anchor="middle">3</text>
+<text x="88" y="158.5" font-size="14" fill="#1B242F" font-weight="400" text-anchor="start">Entra ID knows the device</text>
+<circle cx="66" cy="190" r="12" fill="#4468BB"/>
+<text x="66" y="194.5" font-size="13" fill="#EDEAEA" font-weight="700" text-anchor="middle">4</text>
+<text x="88" y="194.5" font-size="14" fill="#1B242F" font-weight="400" text-anchor="start">The device is enabled there</text>
+<rect x="420" y="24" width="340" height="232" rx="9" fill="#FFFFFF" stroke="#4468BB" stroke-width="1.5"/>
+<text x="590.0" y="53" font-size="15" fill="#1B242F" font-weight="700" text-anchor="middle">Upload from a server</text>
+<circle cx="446" cy="82" r="12" fill="#4468BB"/>
+<text x="446" y="86.5" font-size="13" fill="#EDEAEA" font-weight="700" text-anchor="middle">1</text>
+<text x="468" y="86.5" font-size="14" fill="#1B242F" font-weight="400" text-anchor="start">The resource ID is complete</text>
+<circle cx="446" cy="118" r="12" fill="#4468BB"/>
+<text x="446" y="122.5" font-size="13" fill="#EDEAEA" font-weight="700" text-anchor="middle">2</text>
+<text x="468" y="122.5" font-size="14" fill="#1B242F" font-weight="400" text-anchor="start">The subscription is allowed</text>
+<circle cx="446" cy="154" r="12" fill="#4468BB"/>
+<text x="446" y="158.5" font-size="13" fill="#EDEAEA" font-weight="700" text-anchor="middle">3</text>
+<text x="468" y="158.5" font-size="14" fill="#1B242F" font-weight="400" text-anchor="start">Azure can find the server</text>
+<circle cx="446" cy="190" r="12" fill="#4468BB"/>
+<text x="446" y="194.5" font-size="13" fill="#EDEAEA" font-weight="700" text-anchor="middle">4</text>
+<text x="468" y="194.5" font-size="14" fill="#1B242F" font-weight="400" text-anchor="start">Arc is connected, or the VM deployed</text>
+<circle cx="446" cy="226" r="12" fill="#4468BB"/>
+<text x="446" y="230.5" font-size="13" fill="#EDEAEA" font-weight="700" text-anchor="middle">5</text>
+<text x="468" y="230.5" font-size="14" fill="#1B242F" font-weight="400" text-anchor="start">The machine ID matches</text>
+<path d="M210 256V272Q210 280 218 280H392Q400 280 400 288V304" fill="none" stroke="#4468BB" stroke-width="2" marker-end="url(#line)"/>
+<path d="M590 256V272Q590 280 582 280H408Q400 280 400 288V304" fill="none" stroke="#4468BB" stroke-width="2" marker-end="url(#line)"/>
+<rect x="290" y="306" width="220" height="50" rx="9" fill="#FFFFFF" stroke="#4468BB" stroke-width="1.5"/>
+<text x="400.0" y="337.5" font-size="15" fill="#1B242F" font-weight="700" text-anchor="middle">All yes?</text>
+<path d="M290 331H218Q210 331 210 339V386" fill="none" stroke="#276749" stroke-width="2" marker-end="url(#green)"/>
+<path d="M510 331H582Q590 331 590 339V386" fill="none" stroke="#B42323" stroke-width="2" marker-end="url(#red)"/>
+<text x="250" y="322" font-size="13" fill="#276749" font-weight="600" text-anchor="middle">yes</text>
+<text x="550" y="322" font-size="13" fill="#B42323" font-weight="600" text-anchor="middle">no</text>
+<rect x="40" y="388" width="340" height="72" rx="9" fill="#FFFFFF" stroke="#276749" stroke-width="1.5"/>
+<text x="210.0" y="421.5" font-size="15" fill="#1B242F" font-weight="700" text-anchor="middle">Stored</text>
+<text x="210.0" y="440.5" font-size="13" fill="#444A52" font-weight="400" text-anchor="middle">written to the tables in Log Analytics</text>
+<rect x="420" y="388" width="340" height="72" rx="9" fill="#FFFFFF" stroke="#B42323" stroke-width="1.5"/>
+<text x="590.0" y="421.5" font-size="15" fill="#1B242F" font-weight="700" text-anchor="middle">Refused</text>
+<text x="590.0" y="440.5" font-size="13" fill="#444A52" font-weight="400" text-anchor="middle">HTTP 403, nothing is stored</text>
+</svg>

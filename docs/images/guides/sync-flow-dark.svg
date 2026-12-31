@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="420" viewBox="0 0 800 420" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title id="t">Where the asset sync gets its data</title>
+<desc id="d">Intune knows the devices, Log Analytics has the hardware details and Azure knows the servers. The asset sync combines them, and creates, updates or archives assets in TOPdesk.</desc>
+<defs><marker id="line" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6A8CDF"/></marker><marker id="green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#48BB78"/></marker><marker id="red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FC8181"/></marker><marker id="amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F6AD55"/></marker></defs>
+<rect width="800" height="420" rx="14" fill="#1B242F"/>
+<rect x="40" y="24" width="220" height="82" rx="9" fill="#212D3F" stroke="#6A8CDF" stroke-width="1.5"/>
+<text x="150.0" y="53.5" font-size="15" fill="#F1EDED" font-weight="700" text-anchor="middle">Intune</text>
+<text x="150.0" y="72.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">devices, users</text>
+<text x="150.0" y="90.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">and compliance</text>
+<path d="M150 106V130Q150 138 158 138H392Q400 138 400 146V166" fill="none" stroke="#6A8CDF" stroke-width="2" marker-end="url(#line)"/>
+<rect x="290" y="24" width="220" height="82" rx="9" fill="#212D3F" stroke="#6A8CDF" stroke-width="1.5"/>
+<text x="400.0" y="53.5" font-size="15" fill="#F1EDED" font-weight="700" text-anchor="middle">Log Analytics</text>
+<text x="400.0" y="72.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">hardware details</text>
+<text x="400.0" y="90.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">from the inventory</text>
+<path d="M400 106V166" fill="none" stroke="#6A8CDF" stroke-width="2" marker-end="url(#line)"/>
+<rect x="540" y="24" width="220" height="82" rx="9" fill="#212D3F" stroke="#6A8CDF" stroke-width="1.5"/>
+<text x="650.0" y="53.5" font-size="15" fill="#F1EDED" font-weight="700" text-anchor="middle">Azure</text>
+<text x="650.0" y="72.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">VMs, Arc, Azure Local</text>
+<text x="650.0" y="90.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">and vCenter</text>
+<path d="M650 106V130Q650 138 642 138H408Q400 138 400 146V166" fill="none" stroke="#6A8CDF" stroke-width="2" marker-end="url(#line)"/>
+<rect x="250" y="168" width="300" height="82" rx="9" fill="#212D3F" stroke="#6A8CDF" stroke-width="1.5"/>
+<text x="400.0" y="197.5" font-size="15" fill="#F1EDED" font-weight="700" text-anchor="middle">Asset sync</text>
+<text x="400.0" y="216.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">matches the devices to their assets</text>
+<text x="400.0" y="234.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">and picks the right template</text>
+<path d="M400 250V274Q400 282 392 282H158Q150 282 150 290V312" fill="none" stroke="#48BB78" stroke-width="2" marker-end="url(#green)"/>
+<rect x="40" y="314" width="220" height="82" rx="9" fill="#212D3F" stroke="#48BB78" stroke-width="1.5"/>
+<text x="150.0" y="343.5" font-size="15" fill="#F1EDED" font-weight="700" text-anchor="middle">Create</text>
+<text x="150.0" y="362.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">the asset is not</text>
+<text x="150.0" y="380.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">in TOPdesk yet</text>
+<path d="M400 250V312" fill="none" stroke="#6A8CDF" stroke-width="2" marker-end="url(#line)"/>
+<rect x="290" y="314" width="220" height="82" rx="9" fill="#212D3F" stroke="#6A8CDF" stroke-width="1.5"/>
+<text x="400.0" y="343.5" font-size="15" fill="#F1EDED" font-weight="700" text-anchor="middle">Update</text>
+<text x="400.0" y="362.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">the asset is there</text>
+<text x="400.0" y="380.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">already</text>
+<path d="M400 250V274Q400 282 408 282H642Q650 282 650 290V312" fill="none" stroke="#F6AD55" stroke-width="2" marker-end="url(#amber)"/>
+<rect x="540" y="314" width="220" height="82" rx="9" fill="#212D3F" stroke="#F6AD55" stroke-width="1.5"/>
+<text x="650.0" y="343.5" font-size="15" fill="#F1EDED" font-weight="700" text-anchor="middle">Archive</text>
+<text x="650.0" y="362.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">the run did not</text>
+<text x="650.0" y="380.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">see the device</text>
+</svg>
