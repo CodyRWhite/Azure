@@ -4,6 +4,15 @@ Somebody always asks how the service desk did last month. This runbook answers o
 TOPdesk tickets and publishes monthly, quarterly and yearly report pages to a SharePoint site. This guide takes you from a
 button to a monthly schedule.
 
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="images/guides/report-page-phone-dark.png">
+  <source media="(max-width: 600px)" srcset="images/guides/report-page-phone-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="images/guides/report-page-dark.png">
+  <img alt="The top of a monthly report: tickets handled, share within target, median first response and time to resolve, tickets still open, people served, and a bar for each day of the month." src="images/guides/report-page-light.png" width="800">
+</picture>
+
+*A monthly report with made-up tickets.*
+
 > [!WARNING]
 > **These reports are about people.** They show how much each operator handled and how fast. Names are hidden by default, but
 > somebody who knows the team can often tell who is who. Read [Privacy First](#privacy-first) before you publish anything.
