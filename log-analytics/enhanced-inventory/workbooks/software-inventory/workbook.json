@@ -1,0 +1,1571 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "# Software Inventory Dashboard\r\n---\r\nProvides software inventory visibility across managed workstations. Select your **Log Analytics Workspace** and **Inventory Table** in the parameters above, then use the tabs below to navigate."
+      },
+      "name": "header"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "title": "How to Read This Workbook",
+        "expandable": true,
+        "expanded": false,
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "> **Note:** The default time range is **7 days** to ensure all devices are captured regardless of which day their scan was ingested. `arg_max(TimeGenerated)` is used throughout to deduplicate daily scan records and show only the most recent state per device and application."
+            },
+            "name": "header-body"
+          }
+        ]
+      },
+      "name": "header-about"
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "id": "00000000-0000-0000-0000-000000001001",
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "label": "Time Range",
+            "type": 4,
+            "isRequired": true,
+            "value": {
+              "durationMs": 604800000
+            },
+            "typeSettings": {
+              "selectableValues": [
+                {
+                  "durationMs": 86400000
+                },
+                {
+                  "durationMs": 259200000
+                },
+                {
+                  "durationMs": 604800000
+                },
+                {
+                  "durationMs": 1209600000
+                },
+                {
+                  "durationMs": 2592000000
+                }
+              ],
+              "allowCustom": true
+            }
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001002",
+            "version": "KqlParameterItem/1.0",
+            "name": "Workspace",
+            "label": "Log Analytics Workspace",
+            "type": 5,
+            "isRequired": true,
+            "typeSettings": {
+              "additionalResourceOptions": [],
+              "resourceTypeFilter": {
+                "microsoft.operationalinsights/workspaces": true
+              },
+              "showDefault": false
+            },
+            "value": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-your-monitoring/providers/Microsoft.OperationalInsights/workspaces/your-log-analytics-workspace"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001020",
+            "version": "KqlParameterItem/1.0",
+            "name": "TableName",
+            "label": "Inventory Table",
+            "type": 2,
+            "isRequired": true,
+            "value": "Workstations_AppInventory_v2_CL",
+            "query": "search *\r\n| where Type endswith \"AppInventory_v2_CL\"\r\n| summarize by Type\r\n| sort by Type asc",
+            "crossComponentResources": [
+              "{Workspace}"
+            ],
+            "timeContext": {
+              "durationMs": 0
+            },
+            "timeContextFromParameter": "TimeRange",
+            "queryType": 0,
+            "resourceType": "microsoft.operationalinsights/workspaces",
+            "typeSettings": {
+              "additionalResourceOptions": [],
+              "showDefault": false
+            }
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001021",
+            "version": "KqlParameterItem/1.0",
+            "name": "SelectedTab",
+            "type": 1,
+            "isHiddenWhenLocked": true
+          },
+          {
+            "id": "redact-param",
+            "version": "KqlParameterItem/1.0",
+            "name": "Redact",
+            "label": "Identifiers",
+            "type": 2,
+            "isRequired": true,
+            "typeSettings": {
+              "additionalResourceOptions": []
+            },
+            "jsonData": "[{\"value\": \"off\", \"label\": \"Show Identifiers\"}, {\"value\": \"on\", \"label\": \"Hide Identifiers\", \"selected\": true}]"
+          }
+        ],
+        "style": "above",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces"
+      },
+      "name": "params-global"
+    },
+    {
+      "type": 11,
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "tabs",
+        "links": [
+          {
+            "id": "00000000-0000-0000-0000-000000003001",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Overview",
+            "subTarget": "overview",
+            "style": "link"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000003002",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Software Inventory",
+            "subTarget": "inventory",
+            "style": "link"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000003003",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Version Compliance",
+            "subTarget": "compliance",
+            "style": "link"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000003004",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Device Lookup",
+            "subTarget": "device",
+            "style": "link"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000003005",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "App Search",
+            "subTarget": "appsearch",
+            "style": "link"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000003006",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Required Software Gaps",
+            "subTarget": "gaps",
+            "style": "link"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000003007",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Recent Installs",
+            "subTarget": "recent",
+            "style": "link"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000003008",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "App Types",
+            "subTarget": "apptypes",
+            "style": "link"
+          }
+        ]
+      },
+      "name": "tabs-nav"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "## Overview\r\nSummary metrics for the most recent scan result per device within the selected time range."
+            },
+            "name": "overview-header"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let base = table(\"{TableName}\")\r\n    | summarize LastScan = max(TimeGenerated) by ComputerName;\r\nunion\r\n    (base | summarize Value = dcount(ComputerName) | extend Metric = \"Total Devices\"),\r\n    (base | where datetime_diff(\"Hour\", now(), LastScan) <= 25 | summarize Value = dcount(ComputerName) | extend Metric = \"Scanned Today\"),\r\n    (base | where datetime_diff(\"Hour\", now(), LastScan) between (25 .. 49) | summarize Value = dcount(ComputerName) | extend Metric = \"Scanned Yesterday\"),\r\n    (base | where datetime_diff(\"Hour\", now(), LastScan) > 48 | summarize Value = dcount(ComputerName) | extend Metric = \"Stale (>48 h)\")\r\n| project Metric, Value",
+              "size": 4,
+              "title": "Scan Health Summary",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "showBorder": false,
+                "titleContent": {
+                  "columnMatch": "Metric",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "Value",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "auto"
+                  },
+                  "numberFormat": {
+                    "unit": 17,
+                    "options": {
+                      "style": "decimal",
+                      "maximumFractionDigits": 0
+                    }
+                  }
+                }
+              }
+            },
+            "name": "overview-scan-tiles"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let Base = table(\"{TableName}\")\r\n    | summarize arg_max(TimeGenerated, AppPublisher, ManagedDeviceID) by ComputerName, AppName, AppPublisher;\r\nunion\r\n    (Base | summarize Value = dcount(AppName) | extend Metric = \"Unique Applications\"),\r\n    (Base | summarize Value = dcount(ComputerName) | extend Metric = \"Devices Reporting\"),\r\n    (Base | where isnotempty(AppPublisher) | summarize Value = dcount(AppPublisher) | extend Metric = \"Publishers\"),\r\n    (Base | summarize Value = dcount(ManagedDeviceID) | extend Metric = \"Managed Devices\")\r\n| project Metric, Value",
+              "size": 4,
+              "title": "Key Metrics",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "showBorder": false,
+                "titleContent": {
+                  "columnMatch": "Metric",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "Value",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "auto"
+                  },
+                  "numberFormat": {
+                    "unit": 17,
+                    "options": {
+                      "style": "decimal",
+                      "maximumFractionDigits": 2,
+                      "maximumSignificantDigits": 3
+                    }
+                  }
+                }
+              }
+            },
+            "name": "overview-tiles"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TableName}\")\r\n| summarize arg_max(TimeGenerated, AppName) by ComputerName, AppName\r\n| summarize AppCount = dcount(AppName) by bin(TimeGenerated, 1d)\r\n| sort by TimeGenerated asc",
+              "size": 0,
+              "title": "Daily Scan Coverage",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "barchart"
+            },
+            "name": "overview-trend"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TableName}\")\r\n| summarize LastScan = max(TimeGenerated), AppCount = dcount(AppName) by ComputerName, ManagedDeviceName\r\n| extend HoursSinceLastScan = datetime_diff(\"Hour\", now(), LastScan)\r\n| extend ScanStatus = case(\r\n    HoursSinceLastScan <= 25, \"Current\",\r\n    HoursSinceLastScan <= 49, \"1 Day Behind\",\r\n    \"Stale (2+ Days)\"\r\n  )\r\n| project ComputerName, ManagedDeviceName, LastScan, AppCount, HoursSinceLastScan, ScanStatus\r\n| sort by HoursSinceLastScan desc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "Device Scan Health",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "HoursSinceLastScan",
+                    "formatter": 4,
+                    "formatOptions": {
+                      "palette": "redGreen",
+                      "max": 72,
+                      "min": 0
+                    }
+                  },
+                  {
+                    "columnMatch": "ScanStatus",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Current",
+                          "representation": "success",
+                          "text": "Current"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "1 Day Behind",
+                          "representation": "2",
+                          "text": "1 Day Behind"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "failed",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 1000
+              }
+            },
+            "name": "overview-scan-health"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "overview"
+      },
+      "name": "group-overview"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "## Software Inventory\r\nDeduped to the most recent scan record per device per application. Use the filters below to narrow results."
+            },
+            "name": "inventory-header"
+          },
+          {
+            "type": 9,
+            "content": {
+              "version": "KqlParameterItem/1.0",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "parameters": [
+                {
+                  "id": "00000000-0000-0000-0000-000000001004",
+                  "version": "KqlParameterItem/1.0",
+                  "name": "FilterComputer",
+                  "label": "Computer (contains)",
+                  "type": 1,
+                  "value": "",
+                  "timeContext": {
+                    "durationMs": 0
+                  },
+                  "timeContextFromParameter": "TimeRange"
+                },
+                {
+                  "id": "00000000-0000-0000-0000-000000001005",
+                  "version": "KqlParameterItem/1.0",
+                  "name": "FilterAppName",
+                  "label": "App Name (contains)",
+                  "type": 1,
+                  "value": "",
+                  "timeContext": {
+                    "durationMs": 0
+                  },
+                  "timeContextFromParameter": "TimeRange"
+                },
+                {
+                  "id": "00000000-0000-0000-0000-000000001006",
+                  "version": "KqlParameterItem/1.0",
+                  "name": "FilterPublisher",
+                  "label": "Publisher (contains)",
+                  "type": 1,
+                  "value": "",
+                  "timeContext": {
+                    "durationMs": 0
+                  },
+                  "timeContextFromParameter": "TimeRange"
+                }
+              ],
+              "style": "above",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces"
+            },
+            "name": "inventory-params"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TableName}\")\r\n| summarize arg_max(TimeGenerated, AppVersion, AppPublisher, AppInstallDate, AppType) by ComputerName, AppName, AppPublisher\r\n| where isempty(\"{FilterAppName}\") or AppName has \"{FilterAppName}\"\r\n| where isempty(\"{FilterPublisher}\") or AppPublisher has \"{FilterPublisher}\"\r\n| where isempty(\"{FilterComputer}\") or ComputerName has \"{FilterComputer}\"\r\n| summarize\r\n    DeviceCount    = dcount(ComputerName),\r\n    AppType        = tostring(make_set(AppType, 5)),\r\n    Versions       = tostring(make_set(AppVersion, 10)),\r\n    SampleDevices  = tostring(make_set(ComputerName, 5))\r\n    by AppName, AppPublisher\r\n| sort by DeviceCount desc",
+              "size": 0,
+              "title": "Installed Applications",
+              "timeContext": {
+                "durationMs": 0
+              },
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "DeviceCount",
+                    "formatter": 4,
+                    "formatOptions": {
+                      "palette": "blue"
+                    }
+                  }
+                ],
+                "filter": true,
+                "sortBy": [
+                  {
+                    "itemKey": "DeviceCount",
+                    "sortOrder": 2
+                  }
+                ]
+              }
+            },
+            "name": "inventory-table"
+          },
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "items": [
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "table(\"{TableName}\")\r\n| summarize arg_max(TimeGenerated, AppName) by ComputerName, AppName\r\n| summarize DeviceCount = dcount(ComputerName) by AppName\r\n| top 20 by DeviceCount desc\r\n| sort by DeviceCount asc",
+                    "size": 0,
+                    "title": "Top 20 Applications by Device Count",
+                    "timeContext": {
+                      "durationMs": 0
+                    },
+                    "timeContextFromParameter": "TimeRange",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "crossComponentResources": [
+                      "{Workspace}"
+                    ],
+                    "visualization": "barchart",
+                    "chartSettings": {
+                      "xAxis": "AppName",
+                      "yAxis": [
+                        "DeviceCount"
+                      ]
+                    }
+                  },
+                  "customWidth": "60",
+                  "name": "inventory-chart-top20"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "table(\"{TableName}\")\r\n| summarize arg_max(TimeGenerated, AppPublisher) by ComputerName, AppName, AppPublisher\r\n| where isnotempty(AppPublisher)\r\n| summarize AppCount = dcount(AppName) by AppPublisher\r\n| top 15 by AppCount desc",
+                    "size": 3,
+                    "title": "Top Publishers by Application Count",
+                    "timeContext": {
+                      "durationMs": 0
+                    },
+                    "timeContextFromParameter": "TimeRange",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "crossComponentResources": [
+                      "{Workspace}"
+                    ],
+                    "visualization": "piechart"
+                  },
+                  "customWidth": "40",
+                  "name": "inventory-chart-publishers"
+                }
+              ]
+            },
+            "name": "inventory-charts-group"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "### Device Software Details\r\nEnter a value in **Computer (contains)** above to drill into software on specific workstations."
+            },
+            "name": "inventory-device-header"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TableName}\")\r\n| where isnotempty(\"{FilterComputer}\") and ComputerName has \"{FilterComputer}\"\r\n| summarize arg_max(TimeGenerated, AppVersion, AppPublisher, AppInstallDate, AppType, ManagedDeviceName, ManagedDeviceID, AzureADDeviceID) by ComputerName, AppName\r\n| where isempty(\"{FilterAppName}\") or AppName has \"{FilterAppName}\"\r\n| where isempty(\"{FilterPublisher}\") or AppPublisher has \"{FilterPublisher}\"\r\n| project ComputerName, ManagedDeviceName, ManagedDeviceID, AzureADDeviceID, AppName, AppType, AppPublisher, AppVersion, AppInstallDate\r\n| sort by ComputerName asc, AppName asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "noDataMessage": "Enter a computer name in the filter above to see per-device software details.",
+              "title": "Software on Filtered Devices",
+              "timeContext": {
+                "durationMs": 0
+              },
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "filter": true
+              }
+            },
+            "name": "inventory-device-table"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "inventory"
+      },
+      "name": "group-inventory"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "title": "Version Compliance",
+              "expandable": true,
+              "expanded": false,
+              "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "Select an application from the dropdown, then enter the **target (current) version** you want to measure against. The three tables below classify each device as **Newer**, **At Current**, or **Outdated** based on a numeric version comparison.\r\n\r\n> Version numbers are compared numerically segment-by-segment (e.g. `2.10.0` > `2.9.0`). Supports up to 4-segment versions (`major.minor.patch.build`)."
+                  },
+                  "name": "compliance-header-body"
+                }
+              ]
+            },
+            "name": "compliance-header-about"
+          },
+          {
+            "type": 9,
+            "content": {
+              "version": "KqlParameterItem/1.0",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "parameters": [
+                {
+                  "id": "00000000-0000-0000-0000-000000001007",
+                  "version": "KqlParameterItem/1.0",
+                  "name": "ComplianceApp",
+                  "label": "Select Application",
+                  "type": 2,
+                  "isRequired": true,
+                  "query": "table(\"{TableName}\")\r\n| summarize by AppName\r\n| sort by AppName asc",
+                  "crossComponentResources": [
+                    "{Workspace}"
+                  ],
+                  "timeContext": {
+                    "durationMs": 0
+                  },
+                  "timeContextFromParameter": "TimeRange",
+                  "queryType": 0,
+                  "resourceType": "microsoft.operationalinsights/workspaces",
+                  "typeSettings": {
+                    "additionalResourceOptions": [],
+                    "showDefault": false
+                  }
+                },
+                {
+                  "id": "00000000-0000-0000-0000-000000001008",
+                  "version": "KqlParameterItem/1.0",
+                  "name": "TargetVersion",
+                  "label": "Target (Current) Version",
+                  "type": 1,
+                  "value": "",
+                  "timeContext": {
+                    "durationMs": 0
+                  },
+                  "timeContextFromParameter": "TimeRange"
+                }
+              ],
+              "style": "above",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces"
+            },
+            "name": "compliance-params"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let parseVer = (v:string) {\r\n    let p = split(v, \".\");\r\n    (tolong(coalesce(toint(tostring(p[0])), 0)) * 1000000000)\r\n    + (tolong(coalesce(toint(tostring(p[1])), 0)) * 1000000)\r\n    + (tolong(coalesce(toint(tostring(p[2])), 0)) * 1000)\r\n    + tolong(coalesce(toint(tostring(p[3])), 0))\r\n};\r\nlet TargetVer = parseVer(\"{TargetVersion}\");\r\nlet Base = table(\"{TableName}\")\r\n    | where isnotempty(\"{ComplianceApp}\") and AppName =~ \"{ComplianceApp}\"\r\n    | where isnotempty(\"{TargetVersion}\")\r\n    | summarize arg_max(TimeGenerated, AppVersion) by ComputerName, AppName\r\n    | extend ParsedVersion = parseVer(AppVersion)\r\n    | extend Status = case(\r\n        ParsedVersion > TargetVer, \"Newer Than Current\",\r\n        ParsedVersion == TargetVer, \"At Current\",\r\n        \"Outdated\"\r\n    );\r\nunion\r\n    (Base | summarize Value = count() | extend Metric = \"Total Devices\"),\r\n    (Base | where Status == \"Newer Than Current\" | summarize Value = count() | extend Metric = \"Newer Than Current\"),\r\n    (Base | where Status == \"At Current\" | summarize Value = count() | extend Metric = \"At Current Version\"),\r\n    (Base | where Status == \"Outdated\" | summarize Value = count() | extend Metric = \"Outdated\")\r\n| project Metric, Value",
+              "size": 4,
+              "noDataMessage": "Select an application and enter a target version above to see compliance results.",
+              "title": "Version Compliance Summary",
+              "timeContext": {
+                "durationMs": 0
+              },
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "showBorder": false,
+                "titleContent": {
+                  "columnMatch": "Metric",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "Value",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "auto"
+                  },
+                  "numberFormat": {
+                    "unit": 17,
+                    "options": {
+                      "style": "decimal",
+                      "maximumFractionDigits": 2,
+                      "maximumSignificantDigits": 3
+                    }
+                  }
+                }
+              }
+            },
+            "name": "compliance-summary-tiles"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "### Newer Than Current\r\nDevices running a version **higher** than the target. These may have auto-updated or received a pilot deployment."
+            },
+            "name": "compliance-newer-header"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let parseVer = (v:string) {\r\n    let p = split(v, \".\");\r\n    (tolong(coalesce(toint(tostring(p[0])), 0)) * 1000000000)\r\n    + (tolong(coalesce(toint(tostring(p[1])), 0)) * 1000000)\r\n    + (tolong(coalesce(toint(tostring(p[2])), 0)) * 1000)\r\n    + tolong(coalesce(toint(tostring(p[3])), 0))\r\n};\r\nlet TargetVer = parseVer(\"{TargetVersion}\");\r\ntable(\"{TableName}\")\r\n| where isnotempty(\"{ComplianceApp}\") and AppName =~ \"{ComplianceApp}\"\r\n| where isnotempty(\"{TargetVersion}\")\r\n| summarize arg_max(TimeGenerated, AppVersion, AppPublisher, AppInstallDate, ManagedDeviceName, ManagedDeviceID, AzureADDeviceID) by ComputerName, AppName\r\n| where parseVer(AppVersion) > TargetVer\r\n| project ComputerName, ManagedDeviceName, ManagedDeviceID, AzureADDeviceID, AppName, AppVersion, AppInstallDate\r\n| sort by AppVersion desc, ComputerName asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "noDataMessage": "No devices found running a version newer than the target, or no application/version selected.",
+              "title": "Newer Than Current",
+              "timeContext": {
+                "durationMs": 0
+              },
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "filter": true
+              }
+            },
+            "name": "compliance-newer-table"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "### At Current Version\r\nDevices running exactly the target version. These are fully compliant."
+            },
+            "name": "compliance-current-header"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let parseVer = (v:string) {\r\n    let p = split(v, \".\");\r\n    (tolong(coalesce(toint(tostring(p[0])), 0)) * 1000000000)\r\n    + (tolong(coalesce(toint(tostring(p[1])), 0)) * 1000000)\r\n    + (tolong(coalesce(toint(tostring(p[2])), 0)) * 1000)\r\n    + tolong(coalesce(toint(tostring(p[3])), 0))\r\n};\r\nlet TargetVer = parseVer(\"{TargetVersion}\");\r\ntable(\"{TableName}\")\r\n| where isnotempty(\"{ComplianceApp}\") and AppName =~ \"{ComplianceApp}\"\r\n| where isnotempty(\"{TargetVersion}\")\r\n| summarize arg_max(TimeGenerated, AppVersion, AppPublisher, AppInstallDate, ManagedDeviceName, ManagedDeviceID, AzureADDeviceID) by ComputerName, AppName\r\n| where parseVer(AppVersion) == TargetVer\r\n| project ComputerName, ManagedDeviceName, ManagedDeviceID, AzureADDeviceID, AppName, AppVersion, AppInstallDate\r\n| sort by ComputerName asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "noDataMessage": "No devices found at the target version, or no application/version selected.",
+              "title": "At Current Version",
+              "timeContext": {
+                "durationMs": 0
+              },
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "filter": true
+              }
+            },
+            "name": "compliance-current-table"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "### Outdated\r\nDevices running a version **lower** than the target. These require remediation or a deployment push."
+            },
+            "name": "compliance-outdated-header"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let parseVer = (v:string) {\r\n    let p = split(v, \".\");\r\n    (tolong(coalesce(toint(tostring(p[0])), 0)) * 1000000000)\r\n    + (tolong(coalesce(toint(tostring(p[1])), 0)) * 1000000)\r\n    + (tolong(coalesce(toint(tostring(p[2])), 0)) * 1000)\r\n    + tolong(coalesce(toint(tostring(p[3])), 0))\r\n};\r\nlet TargetVer = parseVer(\"{TargetVersion}\");\r\ntable(\"{TableName}\")\r\n| where isnotempty(\"{ComplianceApp}\") and AppName =~ \"{ComplianceApp}\"\r\n| where isnotempty(\"{TargetVersion}\")\r\n| summarize arg_max(TimeGenerated, AppVersion, AppPublisher, AppInstallDate, ManagedDeviceName, ManagedDeviceID, AzureADDeviceID) by ComputerName, AppName\r\n| where parseVer(AppVersion) < TargetVer\r\n| project ComputerName, ManagedDeviceName, ManagedDeviceID, AzureADDeviceID, AppName, AppVersion, AppInstallDate\r\n| sort by AppVersion asc, ComputerName asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "noDataMessage": "No outdated devices found, or no application/version selected.",
+              "title": "Outdated Versions",
+              "timeContext": {
+                "durationMs": 0
+              },
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "AppVersion",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "failed",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "filter": true
+              },
+              "titleOptions": {
+                "icon": "2"
+              }
+            },
+            "name": "compliance-outdated-table"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "compliance"
+      },
+      "name": "group-compliance"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "## Device Lookup\r\nSelect a device to view its full software inventory, Intune identifiers, and last scan time in one place."
+            },
+            "name": "device-header"
+          },
+          {
+            "type": 9,
+            "content": {
+              "version": "KqlParameterItem/1.0",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "parameters": [
+                {
+                  "id": "00000000-0000-0000-0000-000000001009",
+                  "version": "KqlParameterItem/1.0",
+                  "name": "DeviceLookup",
+                  "label": "Select Device",
+                  "type": 2,
+                  "isRequired": true,
+                  "query": "table(\"{TableName}\")\r\n| summarize by ComputerName\r\n| sort by ComputerName asc",
+                  "crossComponentResources": [
+                    "{Workspace}"
+                  ],
+                  "timeContext": {
+                    "durationMs": 0
+                  },
+                  "timeContextFromParameter": "TimeRange",
+                  "queryType": 0,
+                  "resourceType": "microsoft.operationalinsights/workspaces",
+                  "typeSettings": {
+                    "additionalResourceOptions": [],
+                    "showDefault": false
+                  }
+                }
+              ],
+              "style": "above",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces"
+            },
+            "name": "device-params"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TableName}\")\r\n| where ComputerName =~ \"{DeviceLookup}\"\r\n| summarize\r\n    LastScan          = max(TimeGenerated),\r\n    TotalApps         = dcount(AppName),\r\n    ManagedDeviceName = take_any(ManagedDeviceName),\r\n    ManagedDeviceID   = take_any(ManagedDeviceID),\r\n    AzureADDeviceID   = take_any(AzureADDeviceID)\r\n  by ComputerName\r\n| project ComputerName, ManagedDeviceName, ManagedDeviceID, AzureADDeviceID, TotalApps, LastScan\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 4,
+              "noDataMessage": "Select a device above.",
+              "title": "Device Information",
+              "timeContext": {
+                "durationMs": 0
+              },
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table"
+            },
+            "name": "device-info-table"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TableName}\")\r\n| where ComputerName =~ \"{DeviceLookup}\"\r\n| summarize arg_max(TimeGenerated, AppVersion, AppPublisher, AppInstallDate, AppType, AppUninstallString) by AppName\r\n| project AppName, AppType, AppPublisher, AppVersion, AppInstallDate, AppUninstallString\r\n| sort by AppName asc",
+              "size": 0,
+              "noDataMessage": "Select a device above to see its installed applications.",
+              "title": "Installed Applications on This Device",
+              "timeContext": {
+                "durationMs": 0
+              },
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "filter": true
+              }
+            },
+            "name": "device-apps-table"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "device"
+      },
+      "name": "group-device"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "## App Search\r\nSelect an application to see which devices have it installed, how many are on each version, and the full device list sorted newest version first."
+            },
+            "name": "appsearch-header"
+          },
+          {
+            "type": 9,
+            "content": {
+              "version": "KqlParameterItem/1.0",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "parameters": [
+                {
+                  "id": "00000000-0000-0000-0000-000000001010",
+                  "version": "KqlParameterItem/1.0",
+                  "name": "SearchApp",
+                  "label": "Select Application",
+                  "type": 2,
+                  "isRequired": true,
+                  "query": "table(\"{TableName}\")\r\n| summarize by AppName\r\n| sort by AppName asc",
+                  "crossComponentResources": [
+                    "{Workspace}"
+                  ],
+                  "timeContext": {
+                    "durationMs": 0
+                  },
+                  "timeContextFromParameter": "TimeRange",
+                  "queryType": 0,
+                  "resourceType": "microsoft.operationalinsights/workspaces",
+                  "typeSettings": {
+                    "additionalResourceOptions": [],
+                    "showDefault": false
+                  }
+                }
+              ],
+              "style": "above",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces"
+            },
+            "name": "appsearch-params"
+          },
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "items": [
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "table(\"{TableName}\")\r\n| where AppName =~ \"{SearchApp}\"\r\n| summarize arg_max(TimeGenerated, AppVersion) by ComputerName, AppName\r\n| summarize DeviceCount = count() by AppVersion\r\n| sort by DeviceCount desc",
+                    "size": 3,
+                    "noDataMessage": "Select an application above.",
+                    "title": "Version Distribution",
+                    "timeContext": {
+                      "durationMs": 0
+                    },
+                    "timeContextFromParameter": "TimeRange",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "crossComponentResources": [
+                      "{Workspace}"
+                    ],
+                    "visualization": "piechart"
+                  },
+                  "customWidth": "40",
+                  "name": "appsearch-pie"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "table(\"{TableName}\")\r\n| where AppName =~ \"{SearchApp}\"\r\n| summarize arg_max(TimeGenerated, AppVersion) by ComputerName, AppName\r\n| summarize DeviceCount = count() by AppVersion\r\n| top 10 by DeviceCount desc\r\n| sort by DeviceCount asc",
+                    "size": 0,
+                    "noDataMessage": "Select an application above.",
+                    "title": "Devices per Version",
+                    "timeContext": {
+                      "durationMs": 0
+                    },
+                    "timeContextFromParameter": "TimeRange",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "crossComponentResources": [
+                      "{Workspace}"
+                    ],
+                    "visualization": "barchart",
+                    "chartSettings": {
+                      "xAxis": "AppVersion",
+                      "yAxis": [
+                        "DeviceCount"
+                      ]
+                    }
+                  },
+                  "customWidth": "60",
+                  "name": "appsearch-bar"
+                }
+              ]
+            },
+            "name": "appsearch-charts-group"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TableName}\")\r\n| where AppName =~ \"{SearchApp}\"\r\n| summarize arg_max(TimeGenerated, AppVersion, AppPublisher, AppInstallDate, AppType, ManagedDeviceName, ManagedDeviceID, AzureADDeviceID) by ComputerName, AppName\r\n| project ComputerName, ManagedDeviceName, ManagedDeviceID, AzureADDeviceID, AppName, AppType, AppPublisher, AppVersion, AppInstallDate\r\n| sort by AppVersion desc, ComputerName asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "noDataMessage": "Select an application above to see which devices have it installed.",
+              "title": "Devices With Application",
+              "timeContext": {
+                "durationMs": 0
+              },
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "filter": true,
+                "sortBy": [
+                  {
+                    "itemKey": "AppVersion",
+                    "sortOrder": 2
+                  }
+                ]
+              }
+            },
+            "name": "appsearch-device-table"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "appsearch"
+      },
+      "name": "group-appsearch"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "title": "Required Software Gaps",
+              "expandable": true,
+              "expanded": false,
+              "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "Identifies devices **missing one or more mandatory applications**. The compliance check uses case-insensitive name matching against the `AppName` column.\r\n\r\n> **The required app list ships with example names**, so every device shows gaps until you change it. Click **Edit** on this workbook, open each query in this section, and update the `dynamic([...])` array at the top with the exact application names as they appear in your inventory data."
+                  },
+                  "name": "gaps-header-body"
+                }
+              ]
+            },
+            "name": "gaps-header-about"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let RequiredApps = dynamic([\"Example Endpoint Protection Agent\", \"Example Remote Support Tool\", \"Example VPN Client\"]);\r\nlet NumApps = tolong(array_length(RequiredApps));\r\nlet CurrentApps = table(\"{TableName}\")\r\n    | summarize arg_max(TimeGenerated, AppName) by ComputerName, AppName\r\n    | project ComputerName, AppNameLower = tolower(AppName);\r\nlet InstalledRequired = CurrentApps\r\n    | extend RequiredAppsList = RequiredApps\r\n    | mv-expand RequiredApp = RequiredAppsList to typeof(string)\r\n    | where AppNameLower startswith tolower(RequiredApp)\r\n    | summarize InstalledRequiredApps = make_set(RequiredApp) by ComputerName;\r\nlet AllDevices = table(\"{TableName}\") | summarize by ComputerName;\r\nlet WithGaps = AllDevices\r\n    | join kind=leftouter InstalledRequired on ComputerName\r\n    | extend InstalledRequiredApps = coalesce(InstalledRequiredApps, dynamic([]))\r\n    | extend RequiredAppsList = RequiredApps\r\n    | mv-expand RequiredApp = RequiredAppsList to typeof(string)\r\n    | where not(set_has_element(InstalledRequiredApps, RequiredApp))\r\n    | summarize by ComputerName;\r\nunion\r\n    (AllDevices | count | extend Metric = \"Total Devices\" | project Metric, Value = tolong(Count)),\r\n    (WithGaps | count | extend Metric = \"Devices with Gaps\" | project Metric, Value = tolong(Count)),\r\n    (AllDevices | join kind=leftanti WithGaps on ComputerName | count | extend Metric = \"Fully Compliant\" | project Metric, Value = tolong(Count)),\r\n    (print Metric = \"Apps Monitored\", Value = NumApps)",
+              "size": 4,
+              "title": "Required Software Compliance Summary",
+              "timeContext": {
+                "durationMs": 0
+              },
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "showBorder": false,
+                "titleContent": {
+                  "columnMatch": "Metric",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "Value",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "auto"
+                  },
+                  "numberFormat": {
+                    "unit": 17,
+                    "options": {
+                      "style": "decimal",
+                      "maximumFractionDigits": 2,
+                      "maximumSignificantDigits": 3
+                    }
+                  }
+                }
+              }
+            },
+            "name": "gaps-tiles"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let RequiredApps = dynamic([\"Example Endpoint Protection Agent\", \"Example Remote Support Tool\", \"Example VPN Client\"]);\r\nlet AllDevices = table(\"{TableName}\")\r\n    | summarize\r\n        ManagedDeviceName = take_any(ManagedDeviceName),\r\n        ManagedDeviceID   = take_any(ManagedDeviceID)\r\n      by ComputerName;\r\nlet CurrentApps = table(\"{TableName}\")\r\n    | summarize arg_max(TimeGenerated, AppName) by ComputerName, AppName\r\n    | project ComputerName, AppNameLower = tolower(AppName);\r\nlet InstalledRequired = CurrentApps\r\n    | extend RequiredAppsList = RequiredApps\r\n    | mv-expand RequiredApp = RequiredAppsList to typeof(string)\r\n    | where AppNameLower startswith tolower(RequiredApp)\r\n    | summarize InstalledRequiredApps = make_set(RequiredApp) by ComputerName;\r\nAllDevices\r\n| join kind=leftouter InstalledRequired on ComputerName\r\n| extend InstalledRequiredApps = coalesce(InstalledRequiredApps, dynamic([]))\r\n| extend RequiredAppsList = RequiredApps\r\n| mv-expand RequiredApp = RequiredAppsList to typeof(string)\r\n| where not(set_has_element(InstalledRequiredApps, RequiredApp))\r\n| project ComputerName, ManagedDeviceName, ManagedDeviceID, MissingApp = RequiredApp\r\n| sort by ComputerName asc, MissingApp asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "noDataMessage": "All devices have the required applications installed.",
+              "title": "Missing Application Detail",
+              "timeContext": {
+                "durationMs": 0
+              },
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "MissingApp",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "failed",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "filter": true
+              },
+              "titleOptions": {
+                "icon": "2"
+              }
+            },
+            "name": "gaps-detail-table"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "gaps"
+      },
+      "name": "group-gaps"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "title": "Recent Installs",
+              "expandable": true,
+              "expanded": false,
+              "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "Browse software sorted by installation date. Use the filters to narrow to a specific device or application — useful for investigating what changed on a machine or validating a recent deployment.\r\n\r\n> Sorting uses `AppInstallDate` from the registry (stored as a string). The `InstallDateParsed` column attempts a datetime conversion for accurate sorting. Records with missing or unparseable dates will sort to the bottom."
+                  },
+                  "name": "recent-header-body"
+                }
+              ]
+            },
+            "name": "recent-header-about"
+          },
+          {
+            "type": 9,
+            "content": {
+              "version": "KqlParameterItem/1.0",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "parameters": [
+                {
+                  "id": "00000000-0000-0000-0000-000000001011",
+                  "version": "KqlParameterItem/1.0",
+                  "name": "RecentComputer",
+                  "label": "Computer (contains)",
+                  "type": 1,
+                  "value": "",
+                  "timeContext": {
+                    "durationMs": 0
+                  },
+                  "timeContextFromParameter": "TimeRange"
+                },
+                {
+                  "id": "00000000-0000-0000-0000-000000001012",
+                  "version": "KqlParameterItem/1.0",
+                  "name": "RecentAppFilter",
+                  "label": "App Name (contains)",
+                  "type": 1,
+                  "value": "",
+                  "timeContext": {
+                    "durationMs": 0
+                  },
+                  "timeContextFromParameter": "TimeRange"
+                }
+              ],
+              "style": "above",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces"
+            },
+            "name": "recent-params"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TableName}\")\r\n| summarize arg_max(TimeGenerated, AppInstallDate) by ComputerName, AppName\r\n| where isempty(\"{RecentComputer}\") or ComputerName has \"{RecentComputer}\"\r\n| where isnotempty(AppInstallDate)\r\n| extend InstallDateParsed = todatetime(AppInstallDate)\r\n| where isnotempty(tostring(InstallDateParsed))\r\n| summarize DeviceCount = dcount(ComputerName) by AppName\r\n| top 15 by DeviceCount desc\r\n| sort by DeviceCount asc",
+              "size": 0,
+              "title": "Top Apps by Device Count",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "barchart",
+              "chartSettings": {
+                "xAxis": "AppName",
+                "yAxis": [
+                  "DeviceCount"
+                ]
+              }
+            },
+            "name": "recent-chart"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TableName}\")\r\n| summarize arg_max(TimeGenerated, AppVersion, AppPublisher, AppInstallDate, AppType, ManagedDeviceName, ManagedDeviceID) by ComputerName, AppName\r\n| where isempty(\"{RecentComputer}\") or ComputerName has \"{RecentComputer}\"\r\n| where isempty(\"{RecentAppFilter}\") or AppName has \"{RecentAppFilter}\"\r\n| extend InstallDateParsed = todatetime(AppInstallDate)\r\n| project ComputerName, ManagedDeviceName, AppName, AppType, AppPublisher, AppVersion, AppInstallDate, InstallDateParsed\r\n| sort by InstallDateParsed desc, AppInstallDate desc, ComputerName asc\r\n| take 500\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "Install History",
+              "noDataMessage": "No records with install dates found. Try widening the time range or clearing filters.",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "filter": true,
+                "sortBy": [
+                  {
+                    "itemKey": "InstallDateParsed",
+                    "sortOrder": 2
+                  }
+                ]
+              },
+              "sortBy": [
+                {
+                  "itemKey": "InstallDateParsed",
+                  "sortOrder": 2
+                }
+              ]
+            },
+            "name": "recent-table"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "recent"
+      },
+      "name": "group-recent"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "title": "App Types",
+              "expandable": true,
+              "expanded": false,
+              "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "Breakdown of installed applications by **AppType** — `Win32` (MSI / registry-based apps) versus `UWP` (Microsoft Store / Appx packages). UWP apps are now collected, so this view surfaces Store-delivered software alongside traditional installs.\r\n\r\n> All metrics use `arg_max(TimeGenerated)` to count the most recent scan record per device per application."
+                  },
+                  "name": "apptypes-header-body"
+                }
+              ]
+            },
+            "name": "apptypes-header-about"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let Base = table(\"{TableName}\")\r\n    | summarize arg_max(TimeGenerated, AppType) by ComputerName, AppName\r\n    | extend AppType = iff(isempty(AppType), \"Unknown\", AppType);\r\nunion\r\n    (Base | summarize Value = count() | extend Metric = \"Total App Installs\"),\r\n    (Base | where AppType =~ \"Win32\" | summarize Value = count() | extend Metric = \"Win32 Installs\"),\r\n    (Base | where AppType =~ \"UWP\" | summarize Value = count() | extend Metric = \"UWP Installs\"),\r\n    (Base | summarize Value = dcount(AppName) | extend Metric = \"Unique Applications\")\r\n| project Metric, Value",
+              "size": 4,
+              "title": "App Type Summary",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "showBorder": false,
+                "titleContent": {
+                  "columnMatch": "Metric",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "Value",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "auto"
+                  },
+                  "numberFormat": {
+                    "unit": 17,
+                    "options": {
+                      "style": "decimal",
+                      "maximumFractionDigits": 0
+                    }
+                  }
+                }
+              }
+            },
+            "name": "apptypes-tiles"
+          },
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "items": [
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "table(\"{TableName}\")\r\n| summarize arg_max(TimeGenerated, AppType) by ComputerName, AppName\r\n| extend AppType = iff(isempty(AppType), \"Unknown\", AppType)\r\n| summarize InstallCount = count() by AppType\r\n| sort by InstallCount desc",
+                    "size": 3,
+                    "title": "Installs by App Type",
+                    "timeContextFromParameter": "TimeRange",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "crossComponentResources": [
+                      "{Workspace}"
+                    ],
+                    "visualization": "piechart"
+                  },
+                  "customWidth": "40",
+                  "name": "apptypes-pie"
+                },
+                {
+                  "type": 3,
+                  "content": {
+                    "version": "KqlItem/1.0",
+                    "query": "table(\"{TableName}\")\r\n| summarize arg_max(TimeGenerated, AppType) by ComputerName, AppName\r\n| extend AppType = iff(isempty(AppType), \"Unknown\", AppType)\r\n| summarize UniqueApps = dcount(AppName), DeviceInstalls = count() by AppType\r\n| sort by DeviceInstalls desc",
+                    "size": 3,
+                    "title": "Unique Apps vs Installs by Type",
+                    "timeContextFromParameter": "TimeRange",
+                    "queryType": 0,
+                    "resourceType": "microsoft.operationalinsights/workspaces",
+                    "crossComponentResources": [
+                      "{Workspace}"
+                    ],
+                    "visualization": "barchart",
+                    "chartSettings": {
+                      "xAxis": "AppType",
+                      "yAxis": [
+                        "UniqueApps",
+                        "DeviceInstalls"
+                      ]
+                    }
+                  },
+                  "customWidth": "60",
+                  "name": "apptypes-bar"
+                }
+              ]
+            },
+            "name": "apptypes-charts-group"
+          },
+          {
+            "type": 9,
+            "content": {
+              "version": "KqlParameterItem/1.0",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "parameters": [
+                {
+                  "id": "00000000-0000-0000-0000-000000001013",
+                  "version": "KqlParameterItem/1.0",
+                  "name": "AppTypeFilter",
+                  "label": "App Type",
+                  "type": 2,
+                  "value": "All",
+                  "query": "table(\"{TableName}\")\r\n| summarize by AppType\r\n| extend AppType = iff(isempty(AppType), \"Unknown\", AppType)\r\n| sort by AppType asc",
+                  "crossComponentResources": [
+                    "{Workspace}"
+                  ],
+                  "timeContext": {
+                    "durationMs": 0
+                  },
+                  "timeContextFromParameter": "TimeRange",
+                  "queryType": 0,
+                  "resourceType": "microsoft.operationalinsights/workspaces",
+                  "typeSettings": {
+                    "additionalResourceOptions": [
+                      "value::all"
+                    ],
+                    "includeAll": true,
+                    "showDefault": false
+                  }
+                },
+                {
+                  "id": "00000000-0000-0000-0000-000000001014",
+                  "version": "KqlParameterItem/1.0",
+                  "name": "AppTypeAppFilter",
+                  "label": "App Name (contains)",
+                  "type": 1,
+                  "value": "",
+                  "timeContext": {
+                    "durationMs": 0
+                  },
+                  "timeContextFromParameter": "TimeRange"
+                },
+                {
+                  "id": "00000000-0000-0000-0000-000000001015",
+                  "version": "KqlParameterItem/1.0",
+                  "name": "AppTypeComputerFilter",
+                  "label": "Computer (contains)",
+                  "type": 1,
+                  "value": "",
+                  "timeContext": {
+                    "durationMs": 0
+                  },
+                  "timeContextFromParameter": "TimeRange"
+                }
+              ],
+              "style": "above",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces"
+            },
+            "name": "apptypes-params"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TableName}\")\r\n| summarize arg_max(TimeGenerated, AppType, AppVersion, AppPublisher) by ComputerName, AppName\r\n| extend AppType = iff(isempty(AppType), \"Unknown\", AppType)\r\n| where \"{AppTypeFilter}\" == \"*\" or \"{AppTypeFilter}\" == \"All\" or AppType =~ \"{AppTypeFilter}\"\r\n| where isempty(\"{AppTypeAppFilter}\") or AppName has \"{AppTypeAppFilter}\"\r\n| where isempty(\"{AppTypeComputerFilter}\") or ComputerName has \"{AppTypeComputerFilter}\"\r\n| project AppType, AppName, AppVersion, AppPublisher, ComputerName\r\n| sort by AppType asc, AppName asc, ComputerName asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "Applications by Type",
+              "noDataMessage": "No applications match the selected filters.",
+              "timeContext": {
+                "durationMs": 0
+              },
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "AppType",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "UWP",
+                          "representation": "Microsoft",
+                          "text": "UWP"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "info",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 1000
+              }
+            },
+            "name": "apptypes-grid"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "apptypes"
+      },
+      "name": "group-apptypes"
+    }
+  ],
+  "fallbackResourceIds": [
+    "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-your-monitoring/providers/Microsoft.OperationalInsights/workspaces/your-log-analytics-workspace"
+  ],
+  "styleSettings": {
+    "spacingStyle": "narrow"
+  },
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

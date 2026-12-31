@@ -1,0 +1,3286 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "# Device Inventory Dashboard\r\n---\r\nProvides hardware, OS, TPM, BitLocker, and disk health visibility across all managed devices. Select your **Log Analytics Workspace** and **Inventory Scope** above, then use the tabs below to navigate."
+      },
+      "name": "header"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "title": "How to Read This Workbook",
+        "expandable": true,
+        "expanded": false,
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "> **Inventory Scope** is a table-name prefix (e.g. `Workstations_`). Every tab derives all of its table names from that one value, so a single selection re-points the whole dashboard. The dropdown merges scopes discovered from ingested data with the seeded list in the `SeededPrefixes` parameter, so a scope whose tables exist but have never received data is still selectable.\r\n\r\n> **Before trusting a number, check the Data Freshness tab.** It shows, per dataset, when data last landed and which devices have stopped reporting - a scope with provisioned but empty tables shows there as *No data in range*.\r\n\r\n> **Note:** The default time range is **7 days** to ensure all devices are captured regardless of which day their daily scan was ingested. `arg_max(TimeGenerated, *) by ComputerName` is used throughout to deduplicate daily scan records and show only the most recent state per device."
+            },
+            "name": "header-body"
+          }
+        ]
+      },
+      "name": "header-about"
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "id": "00000000-0000-0000-0000-000000001001",
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "label": "Time Range",
+            "type": 4,
+            "isRequired": true,
+            "value": {
+              "durationMs": 604800000
+            },
+            "typeSettings": {
+              "selectableValues": [
+                {
+                  "durationMs": 86400000
+                },
+                {
+                  "durationMs": 259200000
+                },
+                {
+                  "durationMs": 604800000
+                },
+                {
+                  "durationMs": 1209600000
+                },
+                {
+                  "durationMs": 2592000000
+                }
+              ],
+              "allowCustom": true
+            }
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001002",
+            "version": "KqlParameterItem/1.0",
+            "name": "Workspace",
+            "label": "Log Analytics Workspace",
+            "type": 5,
+            "isRequired": true,
+            "typeSettings": {
+              "additionalResourceOptions": [],
+              "resourceTypeFilter": {
+                "microsoft.operationalinsights/workspaces": true
+              },
+              "showDefault": false
+            },
+            "value": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-your-monitoring/providers/Microsoft.OperationalInsights/workspaces/your-log-analytics-workspace"
+          },
+          {
+            "id": "00000000-0000-0000-0000-00000000100a",
+            "version": "KqlParameterItem/1.0",
+            "name": "SeededPrefixes",
+            "label": "Seeded Scopes",
+            "type": 1,
+            "isHiddenWhenLocked": true,
+            "description": "KQL string list of inventory table prefixes that must always appear in the Inventory Scope dropdown, including scopes whose tables exist in the workspace but have not ingested anything yet (KQL cannot see empty tables). Scopes that do have data are discovered automatically and need no entry here. Format: \"Servers_\",\"Workstations_\"",
+            "value": "\"Servers_\",\"Workstations_\""
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001003",
+            "version": "KqlParameterItem/1.0",
+            "name": "TablePrefix",
+            "label": "Inventory Scope",
+            "type": 2,
+            "isRequired": true,
+            "description": "Table-name prefix for one inventory dataset family. Every query on every tab builds its table name from this single value, so switching scope needs no other change.",
+            "query": "let seeded = dynamic([{SeededPrefixes}]);\r\nlet discovered = Usage\r\n    | where DataType endswith \"DeviceInventory_v2_CL\"\r\n    | distinct DataType\r\n    | project TablePrefix = replace_string(DataType, \"DeviceInventory_v2_CL\", \"\");\r\nunion\r\n    (print p = seeded | mv-expand p | project TablePrefix = tostring(p)),\r\n    discovered\r\n| where isnotempty(TablePrefix)\r\n| distinct TablePrefix\r\n| sort by TablePrefix asc",
+            "value": "Workstations_",
+            "crossComponentResources": [
+              "{Workspace}"
+            ],
+            "timeContext": {
+              "durationMs": 0
+            },
+            "timeContextFromParameter": "TimeRange",
+            "queryType": 0,
+            "resourceType": "microsoft.operationalinsights/workspaces",
+            "typeSettings": {
+              "additionalResourceOptions": [],
+              "showDefault": false
+            }
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001004",
+            "version": "KqlParameterItem/1.0",
+            "name": "SelectedTab",
+            "type": 1,
+            "isHiddenWhenLocked": true,
+            "value": "overview"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000001005",
+            "version": "KqlParameterItem/1.0",
+            "name": "DeviceName",
+            "label": "Device Name Filter",
+            "type": 1,
+            "description": "Leave blank for all devices. Enter a partial or full computer name to filter all grids.",
+            "value": ""
+          },
+          {
+            "id": "00000000-0000-0000-0000-00000000100b",
+            "version": "KqlParameterItem/1.0",
+            "name": "StaleHours",
+            "label": "Stale After (hours)",
+            "type": 2,
+            "isRequired": true,
+            "description": "A device or dataset counts as stale once its newest record is older than this many hours. 48 h suits a once-daily agent, tolerating a single missed run.",
+            "typeSettings": {
+              "additionalResourceOptions": [],
+              "showDefault": false
+            },
+            "jsonData": "[{\"value\": \"24\", \"label\": \"24 h\"}, {\"value\": \"48\", \"label\": \"48 h\", \"selected\": true}, {\"value\": \"72\", \"label\": \"72 h\"}, {\"value\": \"168\", \"label\": \"7 days\"}, {\"value\": \"336\", \"label\": \"14 days\"}]",
+            "queryType": 8,
+            "value": "48"
+          },
+          {
+            "id": "redact-param",
+            "version": "KqlParameterItem/1.0",
+            "name": "Redact",
+            "label": "Identifiers",
+            "type": 2,
+            "isRequired": true,
+            "typeSettings": {
+              "additionalResourceOptions": []
+            },
+            "jsonData": "[{\"value\": \"off\", \"label\": \"Show Identifiers\"}, {\"value\": \"on\", \"label\": \"Hide Identifiers\", \"selected\": true}]"
+          }
+        ],
+        "style": "above",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces"
+      },
+      "name": "params-global"
+    },
+    {
+      "type": 11,
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "tabs",
+        "links": [
+          {
+            "id": "00000000-0000-0000-0000-000000003001",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Overview",
+            "subTarget": "overview",
+            "style": "link"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000003002",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Inventory",
+            "subTarget": "inventory",
+            "style": "link"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000003003",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Hard Drive Health",
+            "subTarget": "drivehealth",
+            "style": "link"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000003004",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "TPM & Secure Boot",
+            "subTarget": "tpm",
+            "style": "link"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000003005",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "BitLocker",
+            "subTarget": "bitlocker",
+            "style": "link"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000003006",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Local Groups",
+            "subTarget": "localgroups",
+            "style": "link"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000003007",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Environment",
+            "subTarget": "environment",
+            "style": "link"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000003008",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "BIOS Compliance",
+            "subTarget": "bios",
+            "style": "link"
+          },
+          {
+            "id": "00000000-0000-0000-0000-000000003009",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Monitors",
+            "subTarget": "monitors",
+            "style": "link"
+          },
+          {
+            "id": "00000000-0000-0000-0000-00000000300d",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Docks",
+            "subTarget": "docks",
+            "style": "link"
+          },
+          {
+            "id": "00000000-0000-0000-0000-00000000300a",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "System Config",
+            "subTarget": "sysconfig",
+            "style": "link"
+          },
+          {
+            "id": "00000000-0000-0000-0000-00000000300b",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Security Rollup",
+            "subTarget": "security",
+            "style": "link"
+          },
+          {
+            "id": "00000000-0000-0000-0000-00000000300c",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Collection Health",
+            "subTarget": "collectionhealth",
+            "style": "link"
+          },
+          {
+            "id": "00000000-0000-0000-0000-00000000300e",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Data Freshness",
+            "subTarget": "freshness",
+            "style": "link"
+          }
+        ]
+      },
+      "name": "tabs-nav"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "## Overview\r\nScan health and high-level summary for all devices within the selected time range. Data is deduplicated to one row per device (most recent scan)."
+            },
+            "name": "overview-header"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let base = table(\"{TablePrefix}DeviceInventory_v2_CL\")\r\n    | summarize arg_max(TimeGenerated, *) by ComputerName;\r\nunion\r\n    (base | summarize Value = dcount(ComputerName) | extend Metric = \"Total Devices\"),\r\n    (base | where datetime_diff(\"Hour\", now(), TimeGenerated) <= 25 | summarize Value = dcount(ComputerName) | extend Metric = \"Scanned Today\"),\r\n    (base | where datetime_diff(\"Hour\", now(), TimeGenerated) between (25 .. 49) | summarize Value = dcount(ComputerName) | extend Metric = \"Scanned Yesterday\"),\r\n    (base | where datetime_diff(\"Hour\", now(), TimeGenerated) > 48 | summarize Value = dcount(ComputerName) | extend Metric = \"Stale (>48 h)\")\r\n| project Metric, Value",
+              "size": 4,
+              "title": "Scan Health Summary",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "showBorder": false,
+                "titleContent": {
+                  "columnMatch": "Metric",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "Value",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "auto"
+                  },
+                  "numberFormat": {
+                    "unit": 17,
+                    "options": {
+                      "style": "decimal",
+                      "maximumFractionDigits": 0
+                    }
+                  }
+                }
+              }
+            },
+            "name": "overview-scan-tiles"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TablePrefix}DeviceInventory_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName\r\n| extend HoursSinceLastScan = datetime_diff(\"Hour\", now(), TimeGenerated)\r\n| extend ScanStatus = case(\r\n    HoursSinceLastScan <= 25,  \"Current\",\r\n    HoursSinceLastScan <= 49,  \"1 Day Behind\",\r\n    \"Stale (2+ Days)\"\r\n  )\r\n| project\r\n    ComputerName,\r\n    LastLogonName,\r\n    LastScan       = TimeGenerated,\r\n    HoursSinceLastScan,\r\n    ScanStatus,\r\n    OSName,\r\n    WindowsVersion,\r\n    Model,\r\n    Manufacturer\r\n| sort by HoursSinceLastScan desc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "Per-Device Scan Health",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "HoursSinceLastScan",
+                    "formatter": 4,
+                    "formatOptions": {
+                      "palette": "redGreen",
+                      "max": 72,
+                      "min": 0
+                    }
+                  },
+                  {
+                    "columnMatch": "ScanStatus",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Current",
+                          "representation": "success",
+                          "text": "Current"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "1 Day Behind",
+                          "representation": "2",
+                          "text": "1 Day Behind"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "failed",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 1000
+              }
+            },
+            "name": "overview-scan-health"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TablePrefix}DeviceInventory_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName\r\n| summarize Count = dcount(ComputerName) by OSName\r\n| sort by Count desc",
+              "size": 3,
+              "title": "OS Distribution",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "piechart",
+              "chartSettings": {
+                "showLegend": true
+              }
+            },
+            "customWidth": "50",
+            "name": "overview-os-pie"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TablePrefix}DeviceInventory_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName\r\n| summarize Count = dcount(ComputerName) by Manufacturer\r\n| sort by Count desc\r\n| take 10",
+              "size": 3,
+              "title": "Top Manufacturers",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "barchart"
+            },
+            "customWidth": "50",
+            "name": "overview-manufacturer-bar"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let base = table(\"{TablePrefix}DeviceInventory_v2_CL\")\r\n    | summarize arg_max(TimeGenerated, *) by ComputerName;\r\nunion\r\n    (base | summarize Value = dcount(ComputerName) | extend Metric = \"Total Devices\"),\r\n    (base | where PCSystemType =~ \"Desktop\"                           | summarize Value = dcount(ComputerName) | extend Metric = \"Desktop\"),\r\n    (base | where PCSystemType =~ \"Laptop\"                            | summarize Value = dcount(ComputerName) | extend Metric = \"Laptop\"),\r\n    (base | where PCSystemType !in (\"Desktop\", \"Laptop\")             | summarize Value = dcount(ComputerName) | extend Metric = \"Other (Slate / Workstation)\")\r\n| project Metric, Value",
+              "size": 4,
+              "title": "Device Type Breakdown",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "showBorder": false,
+                "titleContent": {
+                  "columnMatch": "Metric",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "Value",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "auto"
+                  },
+                  "numberFormat": {
+                    "unit": 17,
+                    "options": {
+                      "style": "decimal",
+                      "maximumFractionDigits": 0
+                    }
+                  }
+                }
+              }
+            },
+            "name": "overview-pctype-tiles"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let startTime = now(-60d);\r\nlet endTime = now();\r\ntable(\"{TablePrefix}DeviceInventory_v2_CL\")\r\n| make-series DeviceCount = dcount(ComputerName) on TimeGenerated in range(startTime, endTime, 1d) by OSName\r\n| render areachart",
+              "size": 1,
+              "title": "Windows Version Trend",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "areachart"
+            },
+            "name": "overview-os-trend"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "overview"
+      },
+      "name": "group-overview"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "title": "Inventory",
+              "expandable": true,
+              "expanded": false,
+              "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "Full hardware and OS details for all managed devices. Deduplicated to the most recent scan per device. Use the filter box to search by any column (e.g. computer name, serial number, model).\r\n\r\n> **Tip:** The **Last Boot** column helps identify machines that haven't been restarted recently. Memory is displayed in GB. **OS Build** is shown as `Build.Revision` for quick patch-level identification."
+                  },
+                  "name": "inventory-header-body"
+                }
+              ]
+            },
+            "name": "inventory-header-about"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let base = table(\"{TablePrefix}DeviceInventory_v2_CL\")\r\n    | summarize arg_max(TimeGenerated, *) by ComputerName;\r\nunion\r\n    (base | summarize Value = dcount(ComputerName) | extend Metric = \"Total Devices\"),\r\n    (base | where DomainWorkgroup !contains \"WORKGROUP\" and isnotempty(DomainWorkgroup) | summarize Value = dcount(ComputerName) | extend Metric = \"Domain Joined\"),\r\n    (base | where FirmwareType =~ \"UEFI\" | summarize Value = dcount(ComputerName) | extend Metric = \"UEFI Firmware\"),\r\n    (base | where SystemArchitecture contains \"64\" | summarize Value = dcount(ComputerName) | extend Metric = \"64-bit Systems\")\r\n| project Metric, Value",
+              "size": 4,
+              "title": "Inventory Summary",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "showBorder": false,
+                "titleContent": {
+                  "columnMatch": "Metric",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "Value",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "auto"
+                  },
+                  "numberFormat": {
+                    "unit": 17,
+                    "options": {
+                      "style": "decimal",
+                      "maximumFractionDigits": 0
+                    }
+                  }
+                }
+              }
+            },
+            "name": "inventory-tiles"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "showExportToExcel": true,
+              "query": "table(\"{TablePrefix}DeviceInventory_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName\r\n| where isempty(\"{DeviceName}\") or ComputerName has \"{DeviceName}\"\r\n| extend MemoryGB     = todouble(Memory)\r\n| extend OSBuildFull  = strcat(tostring(OSBuild), \".\", tostring(OSRevision))\r\n| project\r\n    ComputerName,\r\n    ManagedDeviceName,\r\n    LastLogonName,\r\n    Manufacturer,\r\n    Model,\r\n    SystemSkuNumber,\r\n    SerialNumber,\r\n    OSName,\r\n    WindowsVersion,\r\n    OSBuild         = OSBuildFull,\r\n    CPUName,\r\n    CPUCores,\r\n    CPULogical,\r\n    MemoryGB,\r\n    FirmwareType,\r\n    BiosVersion,\r\n    BiosDate,\r\n    DomainWorkgroup,\r\n    SystemArchitecture,\r\n    PCSystemType,\r\n    AssetTag,\r\n    HardwareAgeYears,\r\n    PrimaryUser,\r\n    PendingReboot,\r\n    LastUpdateInstall,\r\n    HotfixCount,\r\n    Win11Ready,\r\n    OSSupportStatus,\r\n    OSActivationStatus,\r\n    LastBoot,\r\n    InstallDate,\r\n    ComputerUpTime,\r\n    LastScan        = TimeGenerated\r\n| sort by ComputerName asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName),\n    SerialNumber = iff('{Redact}' == 'on' and isnotempty(SerialNumber) and SerialNumber !startswith '(', strcat('SN', toupper(substring(hash_sha256(SerialNumber), 0, 8))), SerialNumber),\n    PrimaryUser = iff('{Redact}' == 'on' and isnotempty(PrimaryUser) and PrimaryUser !startswith '(', iff(PrimaryUser has '@', strcat('user-', substring(hash_sha256(PrimaryUser), 0, 6), '@redacted.local'), strcat('User ', toupper(substring(hash_sha256(PrimaryUser), 0, 6)))), PrimaryUser)",
+              "size": 0,
+              "title": "Device Details",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "BiosDate",
+                    "formatter": 6
+                  },
+                  {
+                    "columnMatch": "LastBoot",
+                    "formatter": 6
+                  },
+                  {
+                    "columnMatch": "InstallDate",
+                    "formatter": 6
+                  },
+                  {
+                    "columnMatch": "LastScan",
+                    "formatter": 6
+                  },
+                  {
+                    "columnMatch": "MemoryGB",
+                    "formatter": 4,
+                    "formatOptions": {
+                      "palette": "blue",
+                      "min": 4,
+                      "max": 64
+                    }
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 1000
+              }
+            },
+            "name": "inventory-grid"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "inventory"
+      },
+      "name": "group-inventory"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "title": "Hard Drive Health",
+              "expandable": true,
+              "expanded": false,
+              "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "Physical disk and volume free-space details sourced from the `DiskHealth` dynamic column (populated by `Get-PhysicalDisk` and `Get-Volume` in the collection script).\r\n\r\n> **Warning:** Any drive reporting **Warning** or **Unhealthy** health should be investigated immediately — back up the user's data and schedule a replacement. Contact the device owner using the **Last Logon** name shown below. Volumes with less than **10% free space** are highlighted red."
+                  },
+                  "name": "drivehealth-header-body"
+                }
+              ]
+            },
+            "name": "drivehealth-header-about"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let base = table(\"{TablePrefix}DeviceInventory_v2_CL\")\r\n    | summarize arg_max(TimeGenerated, *) by ComputerName\r\n    | mv-expand DiskInfo = iff(gettype(DiskHealth)==\"dictionary\", pack_array(DiskHealth), DiskHealth)\r\n    | extend HealthStatus = tostring(DiskInfo.HealthStatus);\r\nunion\r\n    (base | where HealthStatus =~ \"Healthy\"   | summarize Value = count() | extend Metric = \"Healthy Drives\"),\r\n    (base | where HealthStatus =~ \"Warning\"   | summarize Value = count() | extend Metric = \"Warning\"),\r\n    (base | where HealthStatus =~ \"Unhealthy\" | summarize Value = count() | extend Metric = \"Unhealthy\"),\r\n    (base | where HealthStatus !in (\"Healthy\", \"Warning\", \"Unhealthy\") | summarize Value = count() | extend Metric = \"Unknown\")\r\n| project Metric, Value",
+              "size": 4,
+              "title": "Physical Drive Health Summary",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "showBorder": false,
+                "titleContent": {
+                  "columnMatch": "Metric",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "Value",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "auto"
+                  },
+                  "numberFormat": {
+                    "unit": 17,
+                    "options": {
+                      "style": "decimal",
+                      "maximumFractionDigits": 0
+                    }
+                  }
+                }
+              }
+            },
+            "name": "drivehealth-tiles"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TablePrefix}DeviceInventory_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName\r\n| mv-expand DiskInfo = iff(gettype(DiskHealth)==\"dictionary\", pack_array(DiskHealth), DiskHealth)\r\n| extend DiskNum = tostring(DiskInfo[\"Disk Number\"])\r\n| extend\r\n    DriveModel   = tostring(DiskInfo.FriendlyName),\r\n    MediaType    = tostring(DiskInfo.MediaType),\r\n    HealthStatus = tostring(DiskInfo.HealthStatus),\r\n    SizeGB       = round(todouble(DiskInfo.SizeGB), 2),\r\n    DiskWear     = toint(DiskInfo[\"Disk Wear\"]),\r\n    TempDelta    = toint(DiskInfo[strcat(\"Disk \", DiskNum, \" Temperature Delta\")]),\r\n    ReadErrors   = toint(DiskInfo[strcat(\"Disk \", DiskNum, \" Read Errors\")])\r\n| project\r\n    ComputerName,\r\n    LastLogonName,\r\n    DiskNum,\r\n    DriveModel,\r\n    MediaType,\r\n    HealthStatus,\r\n    SizeGB,\r\n    DiskWear,\r\n    TempDelta,\r\n    ReadErrors,\r\n    LastScan = TimeGenerated\r\n| sort by HealthStatus asc, ComputerName asc, DiskNum asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "Physical Drive Details",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "HealthStatus",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Healthy",
+                          "representation": "success",
+                          "text": "Healthy"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Warning",
+                          "representation": "2",
+                          "text": "Warning"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Unhealthy",
+                          "representation": "failed",
+                          "text": "Unhealthy"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "unknown",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "DiskWear",
+                    "formatter": 4,
+                    "formatOptions": {
+                      "palette": "greenRed",
+                      "min": 0,
+                      "max": 100
+                    }
+                  },
+                  {
+                    "columnMatch": "ReadErrors",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "0",
+                          "representation": "success",
+                          "text": "0"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "LastScan",
+                    "formatter": 6
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 1000
+              }
+            },
+            "exportedParameters": [
+              {
+                "fieldName": "ComputerName",
+                "parameterName": "SelectedDriveComputer",
+                "parameterType": 1
+              }
+            ],
+            "name": "drivehealth-physical"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TablePrefix}DeviceInventory_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName\r\n| where isempty(\"{DeviceName}\") or ComputerName has \"{DeviceName}\"\r\n| mv-expand VolInfo = iff(gettype(Volumes)==\"dictionary\", pack_array(Volumes), Volumes)\r\n| extend\r\n    Drive       = tostring(VolInfo.Drive),\r\n    Label       = tostring(VolInfo.Label),\r\n    FileSystem  = tostring(VolInfo.FileSystem),\r\n    SizeGB      = round(todouble(VolInfo.SizeGB), 2),\r\n    FreeGB      = round(todouble(VolInfo.FreeGB), 2),\r\n    FreePercent = round(todouble(VolInfo.FreePercent), 1)\r\n| project\r\n    ComputerName,\r\n    LastLogonName,\r\n    Drive,\r\n    Label,\r\n    FileSystem,\r\n    SizeGB,\r\n    FreeGB,\r\n    FreePercent,\r\n    LastScan = TimeGenerated\r\n| sort by FreePercent asc, ComputerName asc, Drive asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "Volume Free Space",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "FreePercent",
+                    "formatter": 4,
+                    "formatOptions": {
+                      "palette": "redGreen",
+                      "min": 0,
+                      "max": 100
+                    }
+                  },
+                  {
+                    "columnMatch": "FreeGB",
+                    "formatter": 4,
+                    "formatOptions": {
+                      "palette": "blue",
+                      "min": 0,
+                      "max": 500
+                    }
+                  },
+                  {
+                    "columnMatch": "LastScan",
+                    "formatter": 6
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 1000
+              }
+            },
+            "name": "drivehealth-volumes"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "drivehealth"
+      },
+      "name": "group-drivehealth"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "title": "TPM & Secure Boot",
+              "expandable": true,
+              "expanded": false,
+              "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "Trusted Platform Module (TPM) status and firmware type for all managed devices. Windows 11 requires **TPM 2.0** and **UEFI firmware** (Secure Boot capability).\r\n\r\n> **Guidance:**\r\n> - **TPM Ready** = chip is present, enabled, activated, and owned — fully compliant for Windows 11 and Autopilot.\r\n> - **UEFI Firmware** is required for Secure Boot. Legacy BIOS devices cannot be upgraded to Windows 11.\r\n> - Devices showing **No TPM** or **Legacy BIOS** are not Windows 11 eligible — flag for hardware refresh planning.\r\n> - If TPM is present but not enabled, the setting must be toggled in the device BIOS/UEFI firmware setup."
+                  },
+                  "name": "tpm-header-body"
+                }
+              ]
+            },
+            "name": "tpm-header-about"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let base = table(\"{TablePrefix}PlatformSecurityInventory_v2_CL\")\r\n    | summarize arg_max(TimeGenerated, *) by ComputerName;\r\nunion\r\n    (base | where TPMPresent =~ \"true\" and TPMEnabled =~ \"true\"  | summarize Value = dcount(ComputerName) | extend Metric = \"TPM Present & Enabled\"),\r\n    (base | where TPMPresent =~ \"true\" and TPMEnabled !~ \"true\" | summarize Value = dcount(ComputerName) | extend Metric = \"Present — Disabled\"),\r\n    (base | where TPMPresent !~ \"true\" | summarize Value = dcount(ComputerName) | extend Metric = \"No TPM\"),\r\n    (base | where TPMVersion startswith \"2\"  | summarize Value = dcount(ComputerName) | extend Metric = \"TPM 2.0\"),\r\n    (base | where SecureBoot =~ \"Enabled\"    | summarize Value = dcount(ComputerName) | extend Metric = \"Secure Boot Enabled\"),\r\n    (base | where SecureBoot !~ \"Enabled\"   | summarize Value = dcount(ComputerName) | extend Metric = \"Secure Boot Off\")\r\n| project Metric, Value",
+              "size": 4,
+              "title": "TPM and Firmware Summary",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "showBorder": false,
+                "titleContent": {
+                  "columnMatch": "Metric",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "Value",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "auto"
+                  },
+                  "numberFormat": {
+                    "unit": 17,
+                    "options": {
+                      "style": "decimal",
+                      "maximumFractionDigits": 0
+                    }
+                  }
+                }
+              }
+            },
+            "name": "tpm-tiles"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let dev = table(\"{TablePrefix}DeviceInventory_v2_CL\")\r\n    | summarize arg_max(TimeGenerated, *) by ComputerName\r\n    | project ComputerName, LastLogonName, FirmwareType, OSName, WindowsVersion;\r\ntable(\"{TablePrefix}PlatformSecurityInventory_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName\r\n| where isempty(\"{DeviceName}\") or ComputerName has \"{DeviceName}\"\r\n| join kind=leftouter dev on ComputerName\r\n| extend TPMOverallStatus = case(\r\n    TPMPresent =~ \"true\" and TPMEnabled =~ \"true\",                              \"Present — Enabled\",\r\n    TPMPresent =~ \"true\",                                                     \"Present — Disabled\",\r\n    \"No TPM\"\r\n  )\r\n| extend SecureBootCapable = case(\r\n    SecureBoot =~ \"Enabled\", \"Enabled\",\r\n    FirmwareType =~ \"UEFI\", \"Capable (UEFI) — Off\",\r\n    \"Not Capable (Legacy BIOS)\"\r\n  )\r\n| project\r\n    ComputerName,\r\n    LastLogonName,\r\n    TPMStatus       = TPMOverallStatus,\r\n    SecureBoot,\r\n    TPMPresent,\r\n    TPMEnabled,\r\n    TPMVersion,\r\n    TPMManufacturer,\r\n    FirmwareType,\r\n    SecureBootCapable,\r\n    OSName,\r\n    WindowsVersion,\r\n    LastScan = TimeGenerated\r\n| sort by TPMStatus asc, ComputerName asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "TPM and Secure Boot Details",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "TPMStatus",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Present — Enabled",
+                          "representation": "success",
+                          "text": "Present — Enabled"
+                        },
+                        {
+                          "operator": "contains",
+                          "thresholdValue": "Disabled",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "No TPM",
+                          "representation": "failed",
+                          "text": "No TPM"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "unknown",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "SecureBootCapable",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Enabled",
+                          "representation": "success",
+                          "text": "Enabled"
+                        },
+                        {
+                          "operator": "contains",
+                          "thresholdValue": "Capable (UEFI)",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "failed",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "LastScan",
+                    "formatter": 6
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 1000
+              }
+            },
+            "name": "tpm-details-grid"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let dev = table(\"{TablePrefix}DeviceInventory_v2_CL\")\r\n    | summarize arg_max(TimeGenerated, *) by ComputerName\r\n    | project ComputerName, LastLogonName, FirmwareType, Model, Manufacturer, OSName;\r\ntable(\"{TablePrefix}PlatformSecurityInventory_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName\r\n| where isempty(\"{DeviceName}\") or ComputerName has \"{DeviceName}\"\r\n| where TPMPresent !~ \"true\" or TPMEnabled !~ \"true\" or TPMVersion !startswith \"2\" or SecureBoot !~ \"Enabled\"\r\n| extend Issue = case(\r\n    TPMPresent !~ \"true\",  \"No TPM hardware detected\",\r\n    TPMEnabled !~ \"true\",  \"TPM present but disabled in BIOS/UEFI\",\r\n    TPMVersion !startswith \"2\",  \"TPM present but not version 2.0\",\r\n    SecureBoot !~ \"Enabled\",  \"Secure Boot not enabled\",\r\n    \"TPM/Secure Boot attention required\"\r\n  )\r\n| join kind=leftouter dev on ComputerName\r\n| project\r\n    ComputerName,\r\n    LastLogonName,\r\n    Issue,\r\n    SecureBoot,\r\n    TPMPresent,\r\n    TPMEnabled,\r\n    TPMVersion,\r\n    FirmwareType,\r\n    Model,\r\n    Manufacturer,\r\n    OSName,\r\n    LastScan = TimeGenerated\r\n| sort by ComputerName asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "Devices Requiring TPM Attention",
+              "noDataMessage": "All devices have TPM in a ready state. No action required.",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "LastScan",
+                    "formatter": 6
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 500
+              },
+              "titleOptions": {
+                "icon": "2"
+              }
+            },
+            "name": "tpm-issues-grid"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TablePrefix}PlatformSecurityInventory_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName\r\n| extend TPMVersionLabel = case(\r\n    TPMPresent !~ \"true\" or isempty(TPMVersion), \"No TPM\",\r\n    TPMVersion startswith \"2\", \"2.0\",\r\n    TPMVersion startswith \"1\", \"1.2\",\r\n    strcat(\"Other: \", TPMVersion)\r\n  )\r\n| summarize DeviceCount = dcount(ComputerName) by TPMVersionLabel\r\n| sort by TPMVersionLabel asc",
+              "size": 3,
+              "title": "TPM Version Breakdown",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "piechart",
+              "chartSettings": {
+                "showLegend": true
+              }
+            },
+            "customWidth": "40",
+            "name": "tpm-version-pie"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let dev = table(\"{TablePrefix}DeviceInventory_v2_CL\")\r\n    | summarize arg_max(TimeGenerated, *) by ComputerName\r\n    | project ComputerName, LastLogonName, Model, Manufacturer;\r\ntable(\"{TablePrefix}PlatformSecurityInventory_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName\r\n| where TPMPresent !~ \"true\" or isempty(TPMVersion) or not(TPMVersion startswith \"2\")\r\n| extend TPMVersionLabel = case(\r\n    TPMPresent !~ \"true\" or isempty(TPMVersion), \"No TPM\",\r\n    TPMVersion startswith \"1\", \"1.2\",\r\n    strcat(\"Other: \", TPMVersion)\r\n  )\r\n| join kind=leftouter dev on ComputerName\r\n| project ComputerName, LastLogonName, TPMVersionLabel, TPMVersion, TPMManufacturer, Model, Manufacturer\r\n| sort by TPMVersionLabel asc, ComputerName asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "noDataMessage": "All devices are running TPM 2.0. No upgrade action required.",
+              "title": "Devices Not on TPM 2.0",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "filter": true,
+                "rowLimit": 500
+              },
+              "titleOptions": {
+                "icon": "2"
+              }
+            },
+            "customWidth": "60",
+            "name": "tpm-version-grid"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "tpm"
+      },
+      "name": "group-tpm"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "title": "BitLocker Encryption",
+              "expandable": true,
+              "expanded": false,
+              "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "Drive encryption status for all managed devices, sourced from the `BitLockerVolumes` array (per-volume `ProtectionStatus`, `VolumeStatus`, `EncryptionMethod`, `EncryptionPercentage`) in the Platform Security inventory.\r\n\r\n> **Guidance:**\r\n> - **Compliant** = Protection On + Fully Encrypted. The drive is encrypted and key protectors are active.\r\n> - **Encrypted, Suspended** = Drive is encrypted but protection is turned off (key protectors suspended). This is a security risk — the drive can be read without a recovery key. Investigate immediately.\r\n> - **Not Encrypted** = Drive has never been encrypted or was decrypted. Initiate BitLocker via Group Policy or `manage-bde -on C: -RecoveryPassword`.\r\n> - **In Progress** = Encryption or decryption is underway. Monitor until complete."
+                  },
+                  "name": "bitlocker-header-body"
+                }
+              ]
+            },
+            "name": "bitlocker-header-about"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let base = table(\"{TablePrefix}PlatformSecurityInventory_v2_CL\")\r\n    | summarize arg_max(TimeGenerated, *) by ComputerName\r\n    | mv-expand Vol = iff(gettype(BitLockerVolumes)==\"dictionary\", pack_array(BitLockerVolumes), BitLockerVolumes)\r\n    | extend ProtectionStatus = tostring(Vol.ProtectionStatus), VolumeStatus = tostring(Vol.VolumeStatus);\r\nunion\r\n    (base | where ProtectionStatus =~ \"On\"  and VolumeStatus =~ \"FullyEncrypted\"              | summarize Value = dcount(ComputerName) | extend Metric = \"Compliant\"),\r\n    (base | where ProtectionStatus =~ \"Off\" and VolumeStatus =~ \"FullyEncrypted\"              | summarize Value = dcount(ComputerName) | extend Metric = \"Encrypted — Suspended\"),\r\n    (base | where VolumeStatus in (\"EncryptionInProgress\", \"DecryptionInProgress\")                               | summarize Value = dcount(ComputerName) | extend Metric = \"In Progress\"),\r\n    (base | where VolumeStatus =~ \"FullyDecrypted\"                                                               | summarize Value = dcount(ComputerName) | extend Metric = \"Not Encrypted\"),\r\n    (base | where VolumeStatus !in (\"FullyEncrypted\", \"FullyDecrypted\", \"EncryptionInProgress\", \"DecryptionInProgress\") | summarize Value = dcount(ComputerName) | extend Metric = \"Unknown Status\")\r\n| project Metric, Value",
+              "size": 4,
+              "title": "BitLocker Protection Summary",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "showBorder": false,
+                "titleContent": {
+                  "columnMatch": "Metric",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "Value",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "auto"
+                  },
+                  "numberFormat": {
+                    "unit": 17,
+                    "options": {
+                      "style": "decimal",
+                      "maximumFractionDigits": 0
+                    }
+                  }
+                }
+              }
+            },
+            "name": "bitlocker-tiles"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TablePrefix}PlatformSecurityInventory_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName\r\n| where isempty(\"{DeviceName}\") or ComputerName has \"{DeviceName}\"\r\n| mv-expand Vol = iff(gettype(BitLockerVolumes)==\"dictionary\", pack_array(BitLockerVolumes), BitLockerVolumes)\r\n| extend\r\n    MountPoint           = tostring(Vol.MountPoint),\r\n    ProtectionStatus     = tostring(Vol.ProtectionStatus),\r\n    VolumeStatus         = tostring(Vol.VolumeStatus),\r\n    EncryptionMethod     = tostring(Vol.EncryptionMethod),\r\n    EncryptionPercentage = todouble(Vol.EncryptionPercentage)\r\n| extend Compliance = case(\r\n    ProtectionStatus =~ \"On\"  and VolumeStatus =~ \"FullyEncrypted\",               \"Compliant\",\r\n    ProtectionStatus =~ \"Off\" and VolumeStatus =~ \"FullyEncrypted\",               \"Encrypted — Suspended\",\r\n    VolumeStatus =~ \"EncryptionInProgress\",                                                           \"Encryption In Progress\",\r\n    VolumeStatus =~ \"DecryptionInProgress\",                                                           \"Decryption In Progress\",\r\n    VolumeStatus =~ \"FullyDecrypted\",                                                                 \"Not Encrypted\",\r\n    \"Unknown\"\r\n  )\r\n| project\r\n    ComputerName,\r\n    ManagedDeviceName,\r\n    MountPoint,\r\n    Compliance,\r\n    ProtectionStatus,\r\n    VolumeStatus,\r\n    EncryptionMethod,\r\n    EncryptionPercentage,\r\n    LastScan = TimeGenerated\r\n| sort by Compliance asc, ComputerName asc, MountPoint asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "BitLocker Status by Device",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "Compliance",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Compliant",
+                          "representation": "success",
+                          "text": "Compliant"
+                        },
+                        {
+                          "operator": "contains",
+                          "thresholdValue": "In Progress",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "contains",
+                          "thresholdValue": "Suspended",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Not Encrypted",
+                          "representation": "failed",
+                          "text": "Not Encrypted"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "unknown",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "LastScan",
+                    "formatter": 6
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 1000
+              }
+            },
+            "name": "bitlocker-status-grid"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TablePrefix}PlatformSecurityInventory_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName\r\n| where isempty(\"{DeviceName}\") or ComputerName has \"{DeviceName}\"\r\n| mv-expand Vol = iff(gettype(BitLockerVolumes)==\"dictionary\", pack_array(BitLockerVolumes), BitLockerVolumes)\r\n| extend\r\n    MountPoint       = tostring(Vol.MountPoint),\r\n    ProtectionStatus = tostring(Vol.ProtectionStatus),\r\n    VolumeStatus     = tostring(Vol.VolumeStatus),\r\n    EncryptionMethod = tostring(Vol.EncryptionMethod)\r\n| where VolumeStatus !~ \"FullyEncrypted\" or ProtectionStatus !~ \"On\"\r\n| extend Issue = case(\r\n    VolumeStatus =~ \"FullyDecrypted\",                                                 \"Drive not encrypted — initiate BitLocker\",\r\n    ProtectionStatus =~ \"Off\" and VolumeStatus =~ \"FullyEncrypted\", \"Encrypted but protection suspended — verify key protectors\",\r\n    VolumeStatus =~ \"EncryptionInProgress\",                                             \"Encryption in progress — monitor until complete\",\r\n    VolumeStatus =~ \"DecryptionInProgress\",                                             \"Decryption in progress — investigate if unintended\",\r\n    \"Unknown status — manual inspection required\"\r\n  )\r\n| project\r\n    ComputerName,\r\n    ManagedDeviceName,\r\n    Issue,\r\n    MountPoint,\r\n    VolumeStatus,\r\n    ProtectionStatus,\r\n    EncryptionMethod,\r\n    LastScan = TimeGenerated\r\n| sort by ComputerName asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "Devices Requiring BitLocker Attention",
+              "noDataMessage": "All devices are fully encrypted with BitLocker protection enabled. No action required.",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "LastScan",
+                    "formatter": 6
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 500
+              },
+              "titleOptions": {
+                "icon": "3"
+              }
+            },
+            "name": "bitlocker-issues-grid"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TablePrefix}PlatformSecurityInventory_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName\r\n| mv-expand Vol = iff(gettype(BitLockerVolumes)==\"dictionary\", pack_array(BitLockerVolumes), BitLockerVolumes)\r\n| extend Cipher = tostring(Vol.EncryptionMethod)\r\n| extend CipherLabel = case(\r\n    Cipher =~ \"XtsAes256\", \"XTS-AES 256\",\r\n    Cipher =~ \"XtsAes128\", \"XTS-AES 128\",\r\n    Cipher =~ \"XtsAes192\", \"XTS-AES 192\",\r\n    Cipher =~ \"AesCbc256\",  \"AES-CBC 256 (Legacy)\",\r\n    Cipher =~ \"AesCbc128\",  \"AES-CBC 128 (Legacy)\",\r\n    Cipher =~ \"None\" or isempty(Cipher), \"Not Encrypted\",\r\n    strcat(\"Other: \", Cipher)\r\n  )\r\n| summarize VolumeCount = dcount(strcat(ComputerName, tostring(Vol.MountPoint))) by CipherLabel\r\n| sort by CipherLabel asc",
+              "size": 3,
+              "title": "Cipher Strength Distribution",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "piechart",
+              "chartSettings": {
+                "showLegend": true,
+                "seriesLabelSettings": [
+                  {
+                    "seriesName": "XTS-AES 256",
+                    "color": "green"
+                  },
+                  {
+                    "seriesName": "XTS-AES 128",
+                    "color": "blue"
+                  },
+                  {
+                    "seriesName": "AES-CBC 256 (Legacy)",
+                    "color": "yellow"
+                  },
+                  {
+                    "seriesName": "AES-CBC 128 (Legacy)",
+                    "color": "orange"
+                  },
+                  {
+                    "seriesName": "Not Encrypted",
+                    "color": "redBright"
+                  }
+                ]
+              }
+            },
+            "customWidth": "35",
+            "name": "bitlocker-cipher-pie"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TablePrefix}PlatformSecurityInventory_v2_CL\")\r\n| mv-expand Vol = iff(gettype(BitLockerVolumes)==\"dictionary\", pack_array(BitLockerVolumes), BitLockerVolumes)\r\n| extend Cipher = tostring(Vol.EncryptionMethod)\r\n| make-series DeviceCount = dcount(ComputerName) on TimeGenerated in range(now(-60d), now(), 1d) by Cipher\r\n| render areachart",
+              "size": 1,
+              "title": "BitLocker Cipher Trend",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "areachart"
+            },
+            "customWidth": "65",
+            "name": "bitlocker-cipher-trend"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "bitlocker"
+      },
+      "name": "group-bitlocker"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "title": "Local Group Membership",
+              "expandable": true,
+              "expanded": false,
+              "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "Drill down through device → group → member. Select a device to see its local groups, then click a group row to filter the membership table below.\r\n\r\n> **Guidance:**\r\n> - **Administrators** membership should be minimal — only expected IT accounts and approved Entra ID admin roles.\r\n> - **Entra ID / AzureAD** members often appear as unresolved SIDs (`S-1-12-1-...`) — cross-reference in the Entra ID portal.\r\n> - **Remote Desktop Users** controls who can RDP to the machine.\r\n> - The **Administrators — All Devices** table below is always visible for fleet-wide audit without selecting a device."
+                  },
+                  "name": "localgroups-header-body"
+                }
+              ]
+            },
+            "name": "localgroups-header-about"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let base = table(\"{TablePrefix}SystemConfigInventory_v2_CL\")\r\n    | summarize arg_max(TimeGenerated, *) by ComputerName\r\n    | mv-expand GroupInfo = iff(gettype(LocalGroups)==\"dictionary\", pack_array(LocalGroups), LocalGroups);\r\nlet withMembers = base\r\n    | mv-expand Member = iff(gettype(GroupInfo.Members)==\"dictionary\", pack_array(GroupInfo.Members), GroupInfo.Members)\r\n    | extend GroupName = tostring(GroupInfo.Group);\r\nunion\r\n    (base | summarize Value = dcount(ComputerName) | extend Metric = \"Total Devices\"),\r\n    (withMembers | where GroupName =~ \"Administrators\" | summarize Value = dcount(tostring(Member.Name)) | extend Metric = \"Unique Local Admins\"),\r\n    (withMembers | where GroupName =~ \"Administrators\" and toint(Member.PrincipalSource) == 3 | summarize Value = dcount(tostring(Member.Name)) | extend Metric = \"Entra ID Admins\"),\r\n    (withMembers | where GroupName =~ \"Remote Desktop Users\" | summarize Value = dcount(tostring(Member.Name)) | extend Metric = \"RDP Users\")\r\n| project Metric, Value",
+              "size": 4,
+              "title": "Fleet-Wide Group Summary",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "showBorder": false,
+                "titleContent": {
+                  "columnMatch": "Metric",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "Value",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "auto"
+                  },
+                  "numberFormat": {
+                    "unit": 17,
+                    "options": {
+                      "style": "decimal",
+                      "maximumFractionDigits": 0
+                    }
+                  }
+                }
+              }
+            },
+            "name": "localgroups-summary-tiles"
+          },
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "title": "Local Administrator Compliance",
+              "expandable": true,
+              "expanded": false,
+              "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "Validates that every device has **only** the approved admin account in the local Administrators group. Accounts in the **Ignored** list (Entra ID role SIDs, admin groups, Domain Admins) are excluded before evaluation.\r\n\r\n> **The lists ship with example values**, so every device shows as non-compliant until you change them. Edit the ApprovedAdmins and IgnoredAdmins arrays in **both** queries of this section (summary tiles and non-compliant grid)."
+                  },
+                  "name": "localgroups-compliance-header-body"
+                }
+              ]
+            },
+            "name": "localgroups-compliance-header-about"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let ApprovedAdmins = dynamic([\"example-local-admin\"]);\nlet IgnoredAdmins  = dynamic([\n    \"S-1-12-1-1111111111-1111111111-1111111111-1111111111\",\n    \"S-1-12-1-2222222222-2222222222-2222222222-2222222222\",\n    \"ExampleCloudAdmin\", \"Example Local Admins Group\", \"Domain Admins\"\n]);\nlet base = table(\"{TablePrefix}SystemConfigInventory_v2_CL\")\n    | summarize arg_max(TimeGenerated, *) by ComputerName\n    | mv-expand LocalGroup = iff(gettype(LocalGroups)==\"dictionary\", pack_array(LocalGroups), LocalGroups)\n    | where tostring(LocalGroup.Group) == \"Administrators\"\n    | mv-expand Member = iff(gettype(LocalGroup.Members)==\"dictionary\", pack_array(LocalGroup.Members), LocalGroup.Members)\n    | extend NormalizedMember = case(\n        tostring(Member.Name) contains @\"\\\",\n        extract(@\"^[^\\\\]+\\\\(.+)$\", 1, tostring(Member.Name)),\n        tostring(Member.Name))\n    | where NormalizedMember !in (IgnoredAdmins)\n    | summarize AdminMembers = make_set(NormalizedMember) by ComputerName\n    | extend ExtraAdmins   = set_difference(AdminMembers, ApprovedAdmins)\n    | extend MissingAdmins = set_difference(ApprovedAdmins, AdminMembers);\nlet allDevices = table(\"{TablePrefix}SystemConfigInventory_v2_CL\") | summarize by ComputerName;\nunion\n    (allDevices | summarize Value = dcount(ComputerName)                                                       | extend Metric = \"Total Devices\"),\n    (base       | where array_length(ExtraAdmins) == 0 and array_length(MissingAdmins) == 0 | summarize Value = dcount(ComputerName) | extend Metric = \"Compliant\"),\n    (base       | where array_length(ExtraAdmins) > 0  | summarize Value = dcount(ComputerName)                | extend Metric = \"Extra Admins Detected\"),\n    (base       | where array_length(MissingAdmins) > 0 | summarize Value = dcount(ComputerName)               | extend Metric = \"Missing Required Admin\")\n| project Metric, Value",
+              "size": 4,
+              "title": "Admin Compliance Summary",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "showBorder": false,
+                "titleContent": {
+                  "columnMatch": "Metric",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "Value",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "auto"
+                  },
+                  "numberFormat": {
+                    "unit": 17,
+                    "options": {
+                      "style": "decimal",
+                      "maximumFractionDigits": 0
+                    }
+                  }
+                }
+              }
+            },
+            "name": "localgroups-compliance-tiles"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let ApprovedAdmins = dynamic([\"example-local-admin\"]);\nlet IgnoredAdmins  = dynamic([\n    \"S-1-12-1-1111111111-1111111111-1111111111-1111111111\",\n    \"S-1-12-1-2222222222-2222222222-2222222222-2222222222\",\n    \"ExampleCloudAdmin\", \"Example Local Admins Group\", \"Domain Admins\"\n]);\ntable(\"{TablePrefix}SystemConfigInventory_v2_CL\")\n| summarize arg_max(TimeGenerated, *) by ComputerName\n| mv-expand LocalGroup = iff(gettype(LocalGroups)==\"dictionary\", pack_array(LocalGroups), LocalGroups)\n| where tostring(LocalGroup.Group) == \"Administrators\"\n| mv-expand Member = iff(gettype(LocalGroup.Members)==\"dictionary\", pack_array(LocalGroup.Members), LocalGroup.Members)\n| extend NormalizedMember = case(\n    tostring(Member.Name) contains @\"\\\",\n    extract(@\"^[^\\\\]+\\\\(.+)$\", 1, tostring(Member.Name)),\n    tostring(Member.Name))\n| where NormalizedMember !in (IgnoredAdmins)\n| summarize AdminMembers = make_set(NormalizedMember) by ComputerName\n| extend ExtraAdmins      = set_difference(AdminMembers, ApprovedAdmins)\n| extend MissingAdmins    = set_difference(ApprovedAdmins, AdminMembers)\n| where array_length(ExtraAdmins) > 0 or array_length(MissingAdmins) > 0\n| extend ComplianceStatus = case(\n    array_length(ExtraAdmins) > 0 and array_length(MissingAdmins) > 0, \"Extra + Missing\",\n    array_length(ExtraAdmins) > 0,                                      \"Extra Admins\",\n    \"Missing Admin\"\n  )\n| project ComputerName, ComplianceStatus, ExtraAdmins, MissingAdmins, AdminMembers\n| order by ComplianceStatus asc, ComputerName asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "Non-Compliant Devices",
+              "noDataMessage": "All devices have the correct local administrator configuration. No action required.",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "ComplianceStatus",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Extra + Missing",
+                          "representation": "failed",
+                          "text": "Extra + Missing"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Extra Admins",
+                          "representation": "2",
+                          "text": "Extra Admins"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Missing Admin",
+                          "representation": "2",
+                          "text": "Missing Admin"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "unknown",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 500
+              },
+              "titleOptions": {
+                "icon": "3"
+              }
+            },
+            "name": "localgroups-compliance-grid"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TablePrefix}SystemConfigInventory_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName\r\n| mv-expand GroupInfo = iff(gettype(LocalGroups)==\"dictionary\", pack_array(LocalGroups), LocalGroups)\r\n| extend GroupName = tostring(GroupInfo.Group)\r\n| where GroupName =~ \"Administrators\"\r\n| mv-expand Member = iff(gettype(GroupInfo.Members)==\"dictionary\", pack_array(GroupInfo.Members), GroupInfo.Members)\r\n| extend\r\n    MemberName  = tostring(Member.Name),\r\n    ObjectClass = tostring(Member.ObjectClass),\r\n    Source      = case(\r\n        toint(Member.PrincipalSource) == 0, \"Built-in\",\r\n        toint(Member.PrincipalSource) == 1, \"Local\",\r\n        toint(Member.PrincipalSource) == 2, \"Active Directory\",\r\n        toint(Member.PrincipalSource) == 3, \"Entra ID / AzureAD\",\r\n        \"Unknown\"\r\n    )\r\n| project ComputerName, MemberName, ObjectClass, Source\r\n| sort by ComputerName asc, MemberName asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "Administrators Group Membership",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "Source",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Built-in",
+                          "representation": "success",
+                          "text": "Built-in"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Local",
+                          "representation": "2",
+                          "text": "Local"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Active Directory",
+                          "representation": "success",
+                          "text": "Active Directory"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Entra ID / AzureAD",
+                          "representation": "success",
+                          "text": "Entra ID / AzureAD"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "unknown",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 500
+              }
+            },
+            "name": "localgroups-admins-all"
+          },
+          {
+            "type": 9,
+            "content": {
+              "version": "KqlParameterItem/1.0",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "parameters": [
+                {
+                  "id": "00000000-0000-0000-0000-000000002001",
+                  "version": "KqlParameterItem/1.0",
+                  "name": "SelectedGroupDevice",
+                  "label": "Select Device",
+                  "type": 2,
+                  "isRequired": false,
+                  "query": "table(\"{TablePrefix}SystemConfigInventory_v2_CL\")\r\n| summarize by ComputerName\r\n| sort by ComputerName asc",
+                  "crossComponentResources": [
+                    "{Workspace}"
+                  ],
+                  "timeContext": {
+                    "durationMs": 0
+                  },
+                  "timeContextFromParameter": "TimeRange",
+                  "queryType": 0,
+                  "resourceType": "microsoft.operationalinsights/workspaces",
+                  "typeSettings": {
+                    "additionalResourceOptions": [],
+                    "showDefault": false
+                  }
+                }
+              ],
+              "style": "above",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces"
+            },
+            "name": "localgroups-device-param"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TablePrefix}SystemConfigInventory_v2_CL\")\n| summarize arg_max(TimeGenerated, *) by ComputerName\n| where isnotempty(\"{SelectedGroupDevice}\") and ComputerName =~ \"{SelectedGroupDevice}\"\n| mv-expand GroupInfo = iff(gettype(LocalGroups)==\"dictionary\", pack_array(LocalGroups), LocalGroups)\n| extend GroupName = tostring(GroupInfo.Group)\n| where array_length(GroupInfo.Members) > 0\n| mv-expand Member = iff(gettype(GroupInfo.Members)==\"dictionary\", pack_array(GroupInfo.Members), GroupInfo.Members)\n| extend\n    MemberName  = tostring(Member.Name),\n    ObjectClass = tostring(Member.ObjectClass),\n    Source      = case(\n        toint(Member.PrincipalSource) == 0, \"Built-in\",\n        toint(Member.PrincipalSource) == 1, \"Local\",\n        toint(Member.PrincipalSource) == 2, \"Active Directory\",\n        toint(Member.PrincipalSource) == 3, \"Entra ID / AzureAD\",\n        \"Unknown\"\n    )\n| project GroupName, MemberName, ObjectClass, Source\n| sort by GroupName asc, MemberName asc",
+              "size": 0,
+              "title": "Local Groups",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "Source",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Built-in",
+                          "representation": "success",
+                          "text": "Built-in"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Local",
+                          "representation": "2",
+                          "text": "Local"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Active Directory",
+                          "representation": "success",
+                          "text": "Active Directory"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Entra ID / AzureAD",
+                          "representation": "success",
+                          "text": "Entra ID / AzureAD"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "unknown",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 500,
+                "hierarchySettings": {
+                  "treeType": 1,
+                  "groupBy": [
+                    "GroupName"
+                  ],
+                  "expandTopLevel": false
+                }
+              },
+              "noDataMessage": "Select a device above to see its local groups. Groups with no members are excluded."
+            },
+            "exportedParameters": [
+              {
+                "fieldName": "GroupName",
+                "parameterName": "SelectedGroup",
+                "parameterType": 1
+              }
+            ],
+            "name": "localgroups-groups-table"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": ""
+            },
+            "name": "localgroups-members-table"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "localgroups"
+      },
+      "name": "group-localgroups"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "title": "Environment Variables",
+              "expandable": true,
+              "expanded": false,
+              "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "Drill down through device → user context → variables. Select a device to see its user contexts, then click a context row to filter the variable list below.\r\n\r\n> **Guidance:**\r\n> - **`<SYSTEM>`** = machine-wide system environment variables (set in registry under HKLM)\r\n> - **`DOMAIN\\\\username`** = user-specific variables (set in registry under HKCU)\r\n> - **`NT AUTHORITY\\\\SYSTEM`** / service accounts = collected from service account profiles\r\n> - **PATH** and **TEMP** appear in every context — filter to `<SYSTEM>` to see the effective machine PATH.\r\n> - Use the filter box in the variables table to search by variable name (e.g. `JAVA_HOME`, `ORACLE_HOME`, `PATH`)."
+                  },
+                  "name": "environment-header-body"
+                }
+              ]
+            },
+            "name": "environment-header-about"
+          },
+          {
+            "type": 9,
+            "content": {
+              "version": "KqlParameterItem/1.0",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "parameters": [
+                {
+                  "id": "00000000-0000-0000-0000-000000002002",
+                  "version": "KqlParameterItem/1.0",
+                  "name": "SelectedEnvDevice",
+                  "label": "Select Device",
+                  "type": 2,
+                  "isRequired": false,
+                  "query": "table(\"{TablePrefix}SystemConfigInventory_v2_CL\")\r\n| summarize by ComputerName\r\n| sort by ComputerName asc",
+                  "crossComponentResources": [
+                    "{Workspace}"
+                  ],
+                  "timeContext": {
+                    "durationMs": 0
+                  },
+                  "timeContextFromParameter": "TimeRange",
+                  "queryType": 0,
+                  "resourceType": "microsoft.operationalinsights/workspaces",
+                  "typeSettings": {
+                    "additionalResourceOptions": [],
+                    "showDefault": false
+                  }
+                }
+              ],
+              "style": "above",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces"
+            },
+            "name": "environment-device-param"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TablePrefix}SystemConfigInventory_v2_CL\")\n| summarize arg_max(TimeGenerated, *) by ComputerName\n| where isnotempty(\"{SelectedEnvDevice}\") and ComputerName =~ \"{SelectedEnvDevice}\"\n| mv-expand EnvVar = iff(gettype(Environment)==\"dictionary\", pack_array(Environment), Environment)\n| extend\n    UserName = tostring(EnvVar.UserName),\n    VarName  = tostring(EnvVar.Name),\n    VarValue = tostring(EnvVar.Value)\n| extend Entries = split(VarValue, \";\")\n| mv-expand Entry = Entries to typeof(string)\n| extend Entry = trim(\" \", Entry)\n| where isnotempty(Entry)\n| project UserName, VarName, Entry\n| sort by UserName asc, VarName asc, Entry asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    UserName = iff('{Redact}' == 'on' and isnotempty(UserName) and UserName !startswith '(', iff(UserName has '@', strcat('user-', substring(hash_sha256(UserName), 0, 6), '@redacted.local'), strcat('User ', toupper(substring(hash_sha256(UserName), 0, 6)))), UserName)",
+              "size": 0,
+              "title": "Environment Variables",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "hierarchySettings": {
+                  "treeType": 1,
+                  "groupBy": [
+                    "UserName",
+                    "VarName"
+                  ],
+                  "expandTopLevel": false
+                },
+                "filter": true,
+                "rowLimit": 1000
+              },
+              "noDataMessage": "Select a device above to see its environment variables."
+            },
+            "exportedParameters": [
+              {
+                "fieldName": "UserName",
+                "parameterName": "SelectedEnvUser",
+                "parameterType": 1
+              }
+            ],
+            "name": "environment-users-table"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": ""
+            },
+            "name": "environment-vars-table"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "environment"
+      },
+      "name": "group-environment"
+    },
+    {
+      "type": 12,
+      "name": "group-bios",
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "title": "BIOS Update Compliance",
+              "expandable": true,
+              "expanded": false,
+              "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "---\r\nCompares installed BIOS versions against the latest OEM releases, sourced from OEMBIOSInformation_v2_CL.\r\n\r\n> **Note:** Results depend on the OEMBIOSInformation_v2_CL collection script cadence. Supported OEMs: HP, Dell, Lenovo, Microsoft Surface.\r\nThe join uses SystemSkuNumber from DeviceInventory_v2_CL matched against SKU in OEMBIOSInformation_v2_CL."
+                  },
+                  "name": "bios-header-body"
+                }
+              ]
+            },
+            "name": "bios-header-about"
+          },
+          {
+            "type": 9,
+            "name": "bios-params",
+            "content": {
+              "version": "KqlParameterItem/1.0",
+              "style": "above",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "parameters": [
+                {
+                  "id": "00000000-0000-0000-0000-000000002020",
+                  "version": "KqlParameterItem/1.0",
+                  "name": "OEMBIOSAvailable",
+                  "type": 1,
+                  "isHiddenWhenLocked": true,
+                  "query": "OEMBIOSInformation_v2_CL | where isnotempty(OEMVersion) and OEMVersion !in ('NA','') | count | extend Available = iff(Count > 0, \"True\", \"False\") | project Available",
+                  "timeContext": {
+                    "durationMs": 0
+                  },
+                  "timeContextFromParameter": "TimeRange",
+                  "queryType": 0,
+                  "resourceType": "microsoft.operationalinsights/workspaces"
+                }
+              ]
+            }
+          },
+          {
+            "type": 1,
+            "name": "bios-no-data-banner",
+            "content": {
+              "json": "## OEM BIOS Data Not Available\r\n\r\nNo records with OEM version data found in OEMBIOSInformation_v2_CL. Ensure the BIOS collection script is running and the OEM lookup table is populated.",
+              "style": "warning"
+            },
+            "conditionalVisibility": {
+              "parameterName": "OEMBIOSAvailable",
+              "comparison": "isEqualTo",
+              "value": "False"
+            }
+          },
+          {
+            "type": 3,
+            "name": "bios-model-tiles",
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let BIOSDATA = OEMBIOSInformation_v2_CL\n| summarize arg_max(TimeGenerated, *) by SKU;\ntable(\"{TablePrefix}DeviceInventory_v2_CL\")\n| summarize arg_max(TimeGenerated, *) by ComputerName\n| extend BiosKey = iff(Manufacturer has 'HP' or Manufacturer has 'Hewlett', SystemSKU, SystemSkuNumber)\n| join kind=leftouter BIOSDATA on $right.SKU == $left.BiosKey\n| where isnotempty(OEM)\n| summarize dcount(Model) by OEM",
+              "size": 3,
+              "title": "Intune Models with OEM BIOS Coverage",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "showBorder": false,
+                "titleContent": {
+                  "columnMatch": "OEM",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "dcount_Model",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "auto"
+                  },
+                  "numberFormat": {
+                    "unit": 17,
+                    "options": {
+                      "style": "decimal",
+                      "maximumFractionDigits": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": 3,
+            "name": "bios-model-list",
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let BIOSDATA = OEMBIOSInformation_v2_CL\n| summarize arg_max(TimeGenerated, *) by SKU;\ntable(\"{TablePrefix}DeviceInventory_v2_CL\")\n| summarize arg_max(TimeGenerated, *) by ComputerName\n| extend BiosKey = iff(Manufacturer has 'HP' or Manufacturer has 'Hewlett', SystemSKU, SystemSkuNumber)\n| join kind=leftouter BIOSDATA on $right.SKU == $left.BiosKey\n| where isnotempty(OEM)\n| summarize DeviceCount = count() by OEM, Model, SystemSkuNumber\n| order by DeviceCount desc, OEM asc, Model asc",
+              "size": 0,
+              "title": "Models with OEM BIOS Data",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "showExportToExcel": true,
+              "gridSettings": {
+                "filter": true,
+                "formatters": [
+                  {
+                    "columnMatch": "DeviceCount",
+                    "formatter": 4,
+                    "formatOptions": {
+                      "palette": "blue"
+                    }
+                  }
+                ],
+                "labelSettings": [
+                  {
+                    "columnId": "OEM",
+                    "label": "Manufacturer"
+                  },
+                  {
+                    "columnId": "Model",
+                    "label": "Model"
+                  },
+                  {
+                    "columnId": "SystemSkuNumber",
+                    "label": "SKU"
+                  },
+                  {
+                    "columnId": "DeviceCount",
+                    "label": "Device Count"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "type": 1,
+            "name": "bios-section-hdr",
+            "content": {
+              "json": "## BIOS Compliance Status"
+            }
+          },
+          {
+            "type": 3,
+            "name": "bios-pie",
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let BIOSDATA = OEMBIOSInformation_v2_CL\n| summarize arg_max(TimeGenerated, *) by SKU\n| where isnotempty(OEMVersion) and OEMVersion !in ('NA','');\ntable(\"{TablePrefix}DeviceInventory_v2_CL\")\n| summarize arg_max(TimeGenerated, *) by ComputerName\n| extend BiosKey = iff(Manufacturer has 'HP' or Manufacturer has 'Hewlett', SystemSKU, SystemSkuNumber)\n| join kind=inner BIOSDATA on $right.SKU == $left.BiosKey\n| extend Status = iff(parse_version(BiosVersion) < parse_version(OEMVersion), \"Update available from OEM\", \"OK\")\n| summarize count() by Status",
+              "size": 3,
+              "title": "BIOS Compliance",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "piechart",
+              "chartSettings": {
+                "showLegend": true,
+                "seriesLabelSettings": [
+                  {
+                    "seriesName": "OK",
+                    "color": "green"
+                  },
+                  {
+                    "seriesName": "Update available from OEM",
+                    "color": "orange"
+                  }
+                ]
+              }
+            },
+            "customWidth": "40"
+          },
+          {
+            "type": 3,
+            "name": "bios-all-mfr",
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TablePrefix}DeviceInventory_v2_CL\")\n| where Manufacturer != \"System manufacturer\" and isnotempty(Manufacturer)\n| summarize arg_max(TimeGenerated, *) by ComputerName\n| summarize dcount(Model) by Manufacturer\n| sort by dcount_Model desc",
+              "size": 3,
+              "title": "Model Count by Manufacturer",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "showBorder": false,
+                "titleContent": {
+                  "columnMatch": "Manufacturer",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "dcount_Model",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "auto"
+                  },
+                  "numberFormat": {
+                    "unit": 17,
+                    "options": {
+                      "style": "decimal",
+                      "maximumFractionDigits": 0
+                    }
+                  }
+                }
+              }
+            },
+            "customWidth": "60"
+          },
+          {
+            "type": 3,
+            "name": "bios-detail-table",
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let BIOSDATA = OEMBIOSInformation_v2_CL\n| summarize arg_max(TimeGenerated, *) by SKU\n| where isnotempty(OEMVersion) and OEMVersion !in ('NA','');\ntable(\"{TablePrefix}DeviceInventory_v2_CL\")\n| summarize arg_max(TimeGenerated, *) by ComputerName\n| extend BiosKey = iff(Manufacturer has 'HP' or Manufacturer has 'Hewlett', SystemSKU, SystemSkuNumber)\n| join kind=inner BIOSDATA on $right.SKU == $left.BiosKey\n| extend Status = iff(parse_version(BiosVersion) < parse_version(OEMVersion), \"Update available from OEM\", \"OK\")\n| project Status, ComputerName, LastLogonName, OEM, Model, BiosDate, BiosVersion, OEMDate, OEMVersion\n| order by Status desc, ComputerName asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "BIOS Update Compliance Detail",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "showExportToExcel": true,
+              "gridSettings": {
+                "filter": true,
+                "rowLimit": 1000,
+                "formatters": [
+                  {
+                    "columnMatch": "Status",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "OK",
+                          "representation": "success",
+                          "text": "OK"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Update available from OEM",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "unknown",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "BiosDate",
+                    "formatter": 6
+                  }
+                ],
+                "labelSettings": [
+                  {
+                    "columnId": "Status",
+                    "label": "Status"
+                  },
+                  {
+                    "columnId": "OEM",
+                    "label": "OEM"
+                  },
+                  {
+                    "columnId": "BiosDate",
+                    "label": "BIOS Date"
+                  },
+                  {
+                    "columnId": "BiosVersion",
+                    "label": "BIOS Version"
+                  },
+                  {
+                    "columnId": "OEMDate",
+                    "label": "Latest OEM Date"
+                  },
+                  {
+                    "columnId": "OEMVersion",
+                    "label": "Latest OEM Version"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "type": 3,
+            "name": "bios-overdue",
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let BIOSDATA = OEMBIOSInformation_v2_CL\n| summarize arg_max(TimeGenerated, *) by SKU\n| where isnotempty(OEMVersion) and OEMVersion !in ('NA','');\ntable(\"{TablePrefix}DeviceInventory_v2_CL\")\n| summarize arg_max(TimeGenerated, *) by ComputerName\n| extend BiosKey = iff(Manufacturer has 'HP' or Manufacturer has 'Hewlett', SystemSKU, SystemSkuNumber)\n| join kind=inner BIOSDATA on $right.SKU == $left.BiosKey\n| where BiosDate < ago(365d)\n| extend Status = iff(parse_version(BiosVersion) < parse_version(OEMVersion), \"Update available from OEM\", \"OK\")\n| where Status != \"OK\"\n| project Status, ComputerName, LastLogonName, OEM, Model, BiosDate, BiosVersion, OEMDate, OEMVersion\n| sort by BiosDate asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "BIOS Older Than 1 Year With Newer OEM Version Available",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "noDataMessage": "No devices found with a BIOS older than 1 year that has a newer OEM version available.",
+              "showExportToExcel": true,
+              "gridSettings": {
+                "filter": true,
+                "rowLimit": 500,
+                "formatters": [
+                  {
+                    "columnMatch": "BiosDate",
+                    "formatter": 6
+                  },
+                  {
+                    "columnMatch": "Status",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "labelSettings": [
+                  {
+                    "columnId": "Status",
+                    "label": "Status"
+                  },
+                  {
+                    "columnId": "OEM",
+                    "label": "OEM"
+                  },
+                  {
+                    "columnId": "BiosDate",
+                    "label": "BIOS Date"
+                  },
+                  {
+                    "columnId": "BiosVersion",
+                    "label": "BIOS Version"
+                  },
+                  {
+                    "columnId": "OEMDate",
+                    "label": "Latest OEM Date"
+                  },
+                  {
+                    "columnId": "OEMVersion",
+                    "label": "Latest OEM Version"
+                  }
+                ]
+              },
+              "titleOptions": {
+                "icon": "2"
+              }
+            }
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "bios"
+      }
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "## Monitors\r\nAttached displays per device, sourced from the `Monitors` dynamic column (EDID identity plus desktop arrangement). Under SYSTEM/session 0, arrangement fields (Position, Primary, Resolution) report `NA` while EDID identity is still captured."
+            },
+            "name": "monitors-header"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let base = table(\"{TablePrefix}DeviceInventory_v2_CL\")\r\n    | summarize arg_max(TimeGenerated, *) by ComputerName\r\n    | mv-expand Mon = iff(gettype(Monitors)==\"dictionary\", pack_array(Monitors), Monitors);\r\nunion\r\n    (base | summarize Value = count() | extend Metric = \"Total Monitors\"),\r\n    (base | where tostring(Mon.IsPrimary) =~ \"True\" | summarize Value = count() | extend Metric = \"Primary Displays\"),\r\n    (base | summarize Value = dcount(ComputerName) | extend Metric = \"Devices with Monitors\"),\r\n    (base | where tostring(Mon.Resolution) =~ \"NA\" | summarize Value = count() | extend Metric = \"No Arrangement Data\")\r\n| project Metric, Value",
+              "size": 4,
+              "title": "Monitor Summary",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "showBorder": false,
+                "titleContent": {
+                  "columnMatch": "Metric",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "Value",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "auto"
+                  },
+                  "numberFormat": {
+                    "unit": 17,
+                    "options": {
+                      "style": "decimal",
+                      "maximumFractionDigits": 0
+                    }
+                  }
+                }
+              }
+            },
+            "name": "monitors-tiles"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "showExportToExcel": true,
+              "query": "table(\"{TablePrefix}DeviceInventory_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName\r\n| where isempty(\"{DeviceName}\") or ComputerName has \"{DeviceName}\"\r\n| mv-expand Mon = iff(gettype(Monitors)==\"dictionary\", pack_array(Monitors), Monitors)\r\n| extend\r\n    Position          = tostring(Mon.Position),\r\n    IsPrimary         = tostring(Mon.IsPrimary),\r\n    Resolution        = tostring(Mon.Resolution),\r\n    DeviceName        = tostring(Mon.DeviceName),\r\n    Manufacturer      = tostring(Mon.Manufacturer),\r\n    Model             = tostring(Mon.Model),\r\n    SerialNumber      = tostring(Mon.SerialNumber),\r\n    YearOfManufacture = tostring(Mon.YearOfManufacture),\r\n    Active            = tostring(Mon.Active)\r\n| project\r\n    ComputerName,\r\n    LastLogonName,\r\n    Position,\r\n    IsPrimary,\r\n    Resolution,\r\n    DeviceName,\r\n    Manufacturer,\r\n    Model,\r\n    SerialNumber,\r\n    YearOfManufacture,\r\n    Active,\r\n    LastScan = TimeGenerated\r\n| sort by ComputerName asc, Position asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName),\n    DeviceName = iff('{Redact}' == 'on' and isnotempty(DeviceName) and DeviceName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(DeviceName), 0, 6))), DeviceName),\n    SerialNumber = iff('{Redact}' == 'on' and isnotempty(SerialNumber) and SerialNumber !startswith '(', strcat('SN', toupper(substring(hash_sha256(SerialNumber), 0, 8))), SerialNumber)",
+              "size": 0,
+              "title": "Monitor Details",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "LastScan",
+                    "formatter": 6
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 1000
+              }
+            },
+            "name": "monitors-grid"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "monitors"
+      },
+      "name": "group-monitors"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "title": "Dock Firmware & Health",
+              "expandable": true,
+              "expanded": false,
+              "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "Attached docking stations and dock-related peripherals per device, sourced from the `DockHealthInventory_v2_CL` table. Each device may report several rows — a single physical dock typically enumerates as multiple PnP entries (the USB4/Thunderbolt router, the dock function itself, and audio/headset endpoints). Firmware status is available only where the OEM update tool (Dell Command Update, HP CMSL) successfully scanned the dock.\r\n\r\n> **Guidance:**\r\n> - **Update Available** means the OEM tool found a newer dock firmware package (see **Latest Firmware** / **Firmware Package**). Schedule the dock firmware update for the user shown.\r\n> - **Detail Source** explains how each row was gathered. Rows reading `... scan error`, `... produced no report`, or `... not installed` mean firmware status could not be determined — driver/PnP identity is still captured.\r\n> - **Vendor = Unknown** rows are generic PnP docking stations with no OEM firmware tooling available.\r\n> - Counts reflect dock-related PnP entries, not necessarily distinct physical docks. **Devices with Docks** is the reliable per-machine count."
+                  },
+                  "name": "docks-header-body"
+                }
+              ]
+            },
+            "name": "docks-header-about"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let base = table(\"{TablePrefix}DockHealthInventory_v2_CL\")\r\n    | summarize arg_max(TimeGenerated, *) by ComputerName, DeviceID;\r\nunion\r\n    (base | summarize Value = dcount(ComputerName) | extend Metric = \"Devices with Docks\"),\r\n    (base | summarize Value = count() | extend Metric = \"Dock Entries\"),\r\n    (base | where UpdateAvailable =~ \"True\" | summarize Value = count() | extend Metric = \"Firmware Updates Available\"),\r\n    (base | summarize Value = dcountif(ComputerName, UpdateAvailable =~ \"True\") | extend Metric = \"Devices Needing Update\")\r\n| project Metric, Value",
+              "size": 4,
+              "title": "Dock Summary",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "showBorder": false,
+                "titleContent": {
+                  "columnMatch": "Metric",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "Value",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "auto"
+                  },
+                  "numberFormat": {
+                    "unit": 17,
+                    "options": {
+                      "style": "decimal",
+                      "maximumFractionDigits": 0
+                    }
+                  }
+                }
+              }
+            },
+            "name": "docks-tiles"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "showExportToExcel": true,
+              "query": "table(\"{TablePrefix}DockHealthInventory_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName, DeviceID\r\n| where isempty(\"{DeviceName}\") or ComputerName has \"{DeviceName}\"\r\n| where UpdateAvailable =~ \"True\"\r\n| project\r\n    ComputerName,\r\n    ManagedDeviceName,\r\n    Vendor,\r\n    ProductName,\r\n    InstalledFirmware = FirmwareVersion,\r\n    LatestFirmware,\r\n    FirmwarePackage,\r\n    DriverVersion,\r\n    DetailSource,\r\n    LastScan = TimeGenerated\r\n| sort by ComputerName asc, ProductName asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "Docks With Firmware Update Available",
+              "noDataMessage": "No dock firmware updates are currently pending. All docks scanned by an OEM update tool are on the latest firmware.",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "LastScan",
+                    "formatter": 6
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 500
+              },
+              "titleOptions": {
+                "icon": "2"
+              }
+            },
+            "name": "docks-updates-grid"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "showExportToExcel": true,
+              "query": "table(\"{TablePrefix}DockHealthInventory_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName, DeviceID\r\n| where isempty(\"{DeviceName}\") or ComputerName has \"{DeviceName}\"\r\n| extend UpdateStatus = case(\r\n    UpdateAvailable =~ \"True\", \"Update Available\",\r\n    isempty(UpdateAvailable) or UpdateAvailable =~ \"NA\", \"Unknown\",\r\n    \"Current\"\r\n  )\r\n| project\r\n    ComputerName,\r\n    ManagedDeviceName,\r\n    Vendor,\r\n    Manufacturer,\r\n    ProductName,\r\n    UpdateStatus,\r\n    InstalledFirmware = FirmwareVersion,\r\n    LatestFirmware,\r\n    DriverVersion,\r\n    DetailSource,\r\n    LastScan = TimeGenerated\r\n| sort by ComputerName asc, Vendor asc, ProductName asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "Dock Inventory",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "UpdateStatus",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Current",
+                          "representation": "success",
+                          "text": "Current"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Update Available",
+                          "representation": "2",
+                          "text": "Update Available"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "unknown",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "LastScan",
+                    "formatter": 6
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 1000
+              }
+            },
+            "name": "docks-inventory-grid"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TablePrefix}DockHealthInventory_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName, DeviceID\r\n| summarize DockEntries = count() by Vendor\r\n| sort by DockEntries desc",
+              "size": 3,
+              "title": "Dock Entries by Vendor",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "piechart",
+              "chartSettings": {
+                "showLegend": true
+              }
+            },
+            "customWidth": "40",
+            "name": "docks-vendor-pie"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TablePrefix}DockHealthInventory_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName, DeviceID\r\n| summarize Devices = dcount(ComputerName) by ProductName\r\n| sort by Devices desc\r\n| take 10",
+              "size": 3,
+              "title": "Top Dock Products",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "barchart"
+            },
+            "customWidth": "60",
+            "name": "docks-product-bar"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "docks"
+      },
+      "name": "group-docks"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "## System Configuration\r\nInstalled printers, startup items, and scheduled tasks per device, sourced from the System Config inventory. Use the **Device Name Filter** above to narrow results."
+            },
+            "name": "sysconfig-header"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "showExportToExcel": true,
+              "query": "table(\"{TablePrefix}SystemConfigInventory_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName\r\n| where isempty(\"{DeviceName}\") or ComputerName has \"{DeviceName}\"\r\n| mv-expand Printer = iff(gettype(Printers)==\"dictionary\", pack_array(Printers), Printers)\r\n| extend\r\n    PrinterName = tostring(Printer.Name),\r\n    DriverName  = tostring(Printer.DriverName),\r\n    PortName    = tostring(Printer.PortName),\r\n    Shared      = tostring(Printer.Shared),\r\n    Default     = tostring(Printer.Default)\r\n| project ComputerName, PrinterName, DriverName, PortName, Shared, Default, LastScan = TimeGenerated\r\n| sort by ComputerName asc, PrinterName asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "Printers",
+              "noDataMessage": "No printer data available for the selected devices.",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "LastScan",
+                    "formatter": 6
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 1000
+              }
+            },
+            "name": "sysconfig-printers"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "showExportToExcel": true,
+              "query": "table(\"{TablePrefix}SystemConfigInventory_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName\r\n| where isempty(\"{DeviceName}\") or ComputerName has \"{DeviceName}\"\r\n| mv-expand Startup = iff(gettype(StartupItems)==\"dictionary\", pack_array(StartupItems), StartupItems)\r\n| extend\r\n    Name     = tostring(Startup.Name),\r\n    Command  = tostring(Startup.Command),\r\n    Location = tostring(Startup.Location),\r\n    User     = tostring(Startup.User)\r\n| project ComputerName, Name, Command, Location, User, LastScan = TimeGenerated\r\n| sort by ComputerName asc, Name asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName),\n    User = iff('{Redact}' == 'on' and isnotempty(User) and User !startswith '(', iff(User has '@', strcat('user-', substring(hash_sha256(User), 0, 6), '@redacted.local'), strcat('User ', toupper(substring(hash_sha256(User), 0, 6)))), User)",
+              "size": 0,
+              "title": "Startup Items",
+              "noDataMessage": "No startup item data available for the selected devices.",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "LastScan",
+                    "formatter": 6
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 1000
+              }
+            },
+            "name": "sysconfig-startup"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "showExportToExcel": true,
+              "query": "table(\"{TablePrefix}SystemConfigInventory_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName\r\n| where isempty(\"{DeviceName}\") or ComputerName has \"{DeviceName}\"\r\n| mv-expand Task = iff(gettype(ScheduledTasks)==\"dictionary\", pack_array(ScheduledTasks), ScheduledTasks)\r\n| extend\r\n    TaskName = tostring(Task.TaskName),\r\n    TaskPath = tostring(Task.TaskPath),\r\n    State    = tostring(Task.State),\r\n    Author   = tostring(Task.Author),\r\n    RunAs    = tostring(Task.RunAs)\r\n| project ComputerName, TaskName, TaskPath, State, Author, RunAs, LastScan = TimeGenerated\r\n| sort by ComputerName asc, TaskName asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "Scheduled Tasks",
+              "noDataMessage": "No scheduled task data available for the selected devices.",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "LastScan",
+                    "formatter": 6
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 1000
+              }
+            },
+            "name": "sysconfig-tasks"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "sysconfig"
+      },
+      "name": "group-sysconfig"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "## Security Rollup\r\nMicrosoft Defender status, platform security posture, local administrators, and expiring certificates per device, sourced from the Platform Security inventory."
+            },
+            "name": "security-header"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let base = table(\"{TablePrefix}PlatformSecurityInventory_v2_CL\")\r\n    | summarize arg_max(TimeGenerated, *) by ComputerName;\r\nunion\r\n    (base | where SecureBoot =~ \"Enabled\"                | summarize Value = dcount(ComputerName) | extend Metric = \"Secure Boot\"),\r\n    (base | where VirtualizationBasedSecurity !in (\"Off\", \"Unknown\") | summarize Value = dcount(ComputerName) | extend Metric = \"VBS Enabled\"),\r\n    (base | where HVCIMemoryIntegrity =~ \"Running\"        | summarize Value = dcount(ComputerName) | extend Metric = \"HVCI / Memory Integrity\"),\r\n    (base | where CredentialGuard =~ \"Running\"            | summarize Value = dcount(ComputerName) | extend Metric = \"Credential Guard\"),\r\n    (base | where DefenderEnabled =~ \"true\"            | summarize Value = dcount(ComputerName) | extend Metric = \"Defender Enabled\"),\r\n    (base | where DefenderTamperProtected =~ \"true\"    | summarize Value = dcount(ComputerName) | extend Metric = \"Tamper Protected\")\r\n| project Metric, Value",
+              "size": 4,
+              "title": "Security Posture Summary",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "showBorder": false,
+                "titleContent": {
+                  "columnMatch": "Metric",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "Value",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "auto"
+                  },
+                  "numberFormat": {
+                    "unit": 17,
+                    "options": {
+                      "style": "decimal",
+                      "maximumFractionDigits": 0
+                    }
+                  }
+                }
+              }
+            },
+            "name": "security-tiles"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "showExportToExcel": true,
+              "query": "table(\"{TablePrefix}PlatformSecurityInventory_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName\r\n| where isempty(\"{DeviceName}\") or ComputerName has \"{DeviceName}\"\r\n| extend DefenderStatus = case(\r\n    DefenderEnabled =~ \"true\" and DefenderRealTimeProtection =~ \"true\" and DefenderTamperProtected =~ \"true\", \"Healthy\",\r\n    DefenderEnabled =~ \"true\", \"Enabled — Review\",\r\n    \"Not Enabled\"\r\n  )\r\n| project\r\n    ComputerName,\r\n    ManagedDeviceName,\r\n    DefenderStatus,\r\n    DefenderEnabled,\r\n    DefenderRealTimeProtection,\r\n    DefenderSignatureAge,\r\n    DefenderTamperProtected,\r\n    DefenderThreatDetections,\r\n    ManagementState,\r\n    LocalAdministrators,\r\n    LastScan = TimeGenerated\r\n| sort by DefenderStatus asc, ComputerName asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "Defender and Management Status",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "DefenderStatus",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Healthy",
+                          "representation": "success",
+                          "text": "Healthy"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Enabled — Review",
+                          "representation": "2",
+                          "text": "Enabled — Review"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "failed",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "LastScan",
+                    "formatter": 6
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 1000
+              }
+            },
+            "name": "security-defender-grid"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "showExportToExcel": true,
+              "query": "table(\"{TablePrefix}PlatformSecurityInventory_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName\r\n| where isempty(\"{DeviceName}\") or ComputerName has \"{DeviceName}\"\r\n| mv-expand Cert = iff(gettype(ExpiringCertificates)==\"dictionary\", pack_array(ExpiringCertificates), ExpiringCertificates)\r\n| extend\r\n    Subject       = tostring(Cert.Subject),\r\n    Thumbprint    = tostring(Cert.Thumbprint),\r\n    NotAfter      = todatetime(Cert.NotAfter),\r\n    DaysRemaining = toint(Cert.DaysRemaining)\r\n| project ComputerName, Subject, Thumbprint, NotAfter, DaysRemaining, LastScan = TimeGenerated\r\n| sort by DaysRemaining asc, ComputerName asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "Expiring Certificates",
+              "noDataMessage": "No expiring certificates reported for the selected devices.",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "DaysRemaining",
+                    "formatter": 4,
+                    "formatOptions": {
+                      "palette": "redGreen",
+                      "min": 0,
+                      "max": 90
+                    }
+                  },
+                  {
+                    "columnMatch": "NotAfter",
+                    "formatter": 6
+                  },
+                  {
+                    "columnMatch": "LastScan",
+                    "formatter": 6
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 1000
+              },
+              "titleOptions": {
+                "icon": "2"
+              }
+            },
+            "name": "security-certs-grid"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "security"
+      },
+      "name": "group-security"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "title": "Collection Health",
+              "expandable": true,
+              "expanded": false,
+              "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "Per-device latest collection run from the Collection Metadata table. Use this to see which devices are (and aren't) reporting, and drill into per-collector results to understand why a section may be empty.\r\n\r\n> Each device row reflects its most recent run (`arg_max(TimeGenerated)`). Expand a device in the collector grid to see individual collector status, row counts, and any errors."
+                  },
+                  "name": "collectionhealth-header-body"
+                }
+              ]
+            },
+            "name": "collectionhealth-header-about"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let base = table(\"{TablePrefix}CollectionMetadata_v2_CL\")\r\n    | summarize arg_max(TimeGenerated, *) by ComputerName;\r\nunion\r\n    (base | summarize Value = dcount(ComputerName) | extend Metric = \"Devices Reporting\"),\r\n    (base | where tobool(IsElevated) == true | summarize Value = dcount(ComputerName) | extend Metric = \"Ran Elevated\"),\r\n    (base | where tobool(IsVirtual) == true | summarize Value = dcount(ComputerName) | extend Metric = \"Virtual Machines\"),\r\n    (base | where datetime_diff(\"Hour\", now(), todatetime(RunTimestampUtc)) > 48 | summarize Value = dcount(ComputerName) | extend Metric = \"Stale (>48 h)\")\r\n| project Metric, Value",
+              "size": 4,
+              "title": "Collection Summary",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "showBorder": false,
+                "titleContent": {
+                  "columnMatch": "Metric",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "Value",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "auto"
+                  },
+                  "numberFormat": {
+                    "unit": 17,
+                    "options": {
+                      "style": "decimal",
+                      "maximumFractionDigits": 0
+                    }
+                  }
+                }
+              }
+            },
+            "name": "collectionhealth-tiles"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "showExportToExcel": true,
+              "query": "table(\"{TablePrefix}CollectionMetadata_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName\r\n| where isempty(\"{DeviceName}\") or ComputerName has \"{DeviceName}\"\r\n| extend HoursSinceRun = datetime_diff(\"Hour\", now(), todatetime(RunTimestampUtc))\r\n| project\r\n    ComputerName,\r\n    ManagedDeviceName,\r\n    AgentVersion,\r\n    SchemaVersion,\r\n    RunTimestampUtc = todatetime(RunTimestampUtc),\r\n    HoursSinceRun,\r\n    RunElapsedSeconds,\r\n    IsElevated,\r\n    FormFactor,\r\n    PSVersion,\r\n    LastScan = TimeGenerated\r\n| sort by HoursSinceRun desc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "Per-Device Latest Run",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "HoursSinceRun",
+                    "formatter": 4,
+                    "formatOptions": {
+                      "palette": "redGreen",
+                      "min": 0,
+                      "max": 72
+                    }
+                  },
+                  {
+                    "columnMatch": "RunTimestampUtc",
+                    "formatter": 6
+                  },
+                  {
+                    "columnMatch": "LastScan",
+                    "formatter": 6
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 1000
+              }
+            },
+            "name": "collectionhealth-devices"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "showExportToExcel": true,
+              "query": "table(\"{TablePrefix}CollectionMetadata_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName\r\n| where isempty(\"{DeviceName}\") or ComputerName has \"{DeviceName}\"\r\n| mv-expand Collector = iff(gettype(CollectorResults)==\"dictionary\", pack_array(CollectorResults), CollectorResults)\r\n| extend\r\n    CollectorName = tostring(Collector.Name),\r\n    Status        = tostring(Collector.Status),\r\n    RowCount      = toint(Collector.RowCount),\r\n    ElapsedMs     = toint(Collector.ElapsedMs),\r\n    Error         = tostring(Collector.Error)\r\n| project ComputerName, CollectorName, Status, RowCount, ElapsedMs, Error, LastScan = TimeGenerated\r\n| sort by ComputerName asc, CollectorName asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "Per-Collector Results",
+              "noDataMessage": "No collector result data available for the selected devices.",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "Status",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Collected",
+                          "representation": "success",
+                          "text": "Collected"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "NoData",
+                          "representation": "info",
+                          "text": "No Data"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Failed",
+                          "representation": "failed",
+                          "text": "Failed"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "unknown",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "LastScan",
+                    "formatter": 6
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 5000,
+                "hierarchySettings": {
+                  "treeType": 1,
+                  "groupBy": [
+                    "ComputerName"
+                  ],
+                  "expandTopLevel": false
+                }
+              }
+            },
+            "name": "collectionhealth-collectors"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "collectionhealth"
+      },
+      "name": "group-collectionhealth"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "title": "Data Freshness",
+              "expandable": true,
+              "expanded": false,
+              "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "Answers the question that comes before every other tab: **is this data actually current?**\r\n\r\n> `Hours Since Last Ingest` is measured against `max(TimeGenerated)` in this scope's `DeviceInventory` table. The agent runs once per day, so anything under roughly 24 h is normal; past the **Stale After (hours)** threshold, collection has stopped.\r\n\r\n> A dataset shown as **Not provisioned** has no table for this scope at all - expected, since servers collect no dock, battery, or BIOS-setting data. A dataset shown as **No data in range** *does* have a table but nothing landed in it: the scope is provisioned on the workspace side while nothing is sending to it. Check the DCR stream names against the client's `-CustomLogs` prefix.\r\n\r\n> **Stale Devices** uses a fixed 30-day lookback instead of the Time Range parameter, so a device that stopped checking in weeks ago still shows up rather than falling out of the window."
+                  },
+                  "name": "freshness-header-body"
+                }
+              ]
+            },
+            "name": "freshness-header-about"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let staleHours = {StaleHours};\r\nlet meta = table(\"{TablePrefix}CollectionMetadata_v2_CL\")\r\n    | summarize arg_max(TimeGenerated, RunTimestampUtc) by ComputerName\r\n    | extend LastRun = coalesce(todatetime(RunTimestampUtc), TimeGenerated);\r\nlet datasetRows = union isfuzzy=true\r\n    (table(\"{TablePrefix}DeviceInventory_v2_CL\") | summarize Rows = count()),\r\n    (table(\"{TablePrefix}CollectionMetadata_v2_CL\") | summarize Rows = count()),\r\n    (table(\"{TablePrefix}PlatformSecurityInventory_v2_CL\") | summarize Rows = count()),\r\n    (table(\"{TablePrefix}SystemConfigInventory_v2_CL\") | summarize Rows = count()),\r\n    (table(\"{TablePrefix}AppInventory_v2_CL\") | summarize Rows = count()),\r\n    (table(\"{TablePrefix}ServicesInventory_v2_CL\") | summarize Rows = count()),\r\n    (table(\"{TablePrefix}DockHealthInventory_v2_CL\") | summarize Rows = count()),\r\n    (table(\"{TablePrefix}BatteryHealthInventory_v2_CL\") | summarize Rows = count()),\r\n    (table(\"{TablePrefix}BIOSSettingInventory_v2_CL\") | summarize Rows = count());\r\nunion\r\n    (table(\"{TablePrefix}DeviceInventory_v2_CL\")\r\n        | summarize LastIngest = max(TimeGenerated)\r\n        | project Metric = \"Hours Since Last Ingest\", Value = round(todouble(datetime_diff(\"Minute\", now(), LastIngest)) / 60.0, 1)),\r\n    (meta | summarize Value = todouble(dcount(ComputerName)) | project Metric = \"Devices Reporting\", Value),\r\n    (meta | where datetime_diff(\"Hour\", now(), LastRun) > staleHours | summarize Value = todouble(dcount(ComputerName)) | project Metric = \"Stale Devices\", Value),\r\n    (datasetRows | summarize Value = todouble(countif(Rows == 0)) | project Metric = \"Datasets With No Data\", Value)\r\n| project Metric, Value",
+              "size": 4,
+              "title": "Freshness Summary",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "showBorder": false,
+                "titleContent": {
+                  "columnMatch": "Metric",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "Value",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "auto"
+                  },
+                  "numberFormat": {
+                    "unit": 17,
+                    "options": {
+                      "style": "decimal",
+                      "maximumFractionDigits": 1
+                    }
+                  }
+                }
+              }
+            },
+            "name": "freshness-tiles"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "showExportToExcel": true,
+              "query": "let staleHours = {StaleHours};\r\nlet datasets = dynamic([\"DeviceInventory\", \"CollectionMetadata\", \"PlatformSecurityInventory\", \"SystemConfigInventory\", \"AppInventory\", \"ServicesInventory\", \"DockHealthInventory\", \"BatteryHealthInventory\", \"BIOSSettingInventory\"]);\r\nlet actual = union isfuzzy=true\r\n    (table(\"{TablePrefix}DeviceInventory_v2_CL\") | summarize Rows = count(), Devices = dcount(ComputerName), LastIngest = max(TimeGenerated) | extend Dataset = \"DeviceInventory\"),\r\n    (table(\"{TablePrefix}CollectionMetadata_v2_CL\") | summarize Rows = count(), Devices = dcount(ComputerName), LastIngest = max(TimeGenerated) | extend Dataset = \"CollectionMetadata\"),\r\n    (table(\"{TablePrefix}PlatformSecurityInventory_v2_CL\") | summarize Rows = count(), Devices = dcount(ComputerName), LastIngest = max(TimeGenerated) | extend Dataset = \"PlatformSecurityInventory\"),\r\n    (table(\"{TablePrefix}SystemConfigInventory_v2_CL\") | summarize Rows = count(), Devices = dcount(ComputerName), LastIngest = max(TimeGenerated) | extend Dataset = \"SystemConfigInventory\"),\r\n    (table(\"{TablePrefix}AppInventory_v2_CL\") | summarize Rows = count(), Devices = dcount(ComputerName), LastIngest = max(TimeGenerated) | extend Dataset = \"AppInventory\"),\r\n    (table(\"{TablePrefix}ServicesInventory_v2_CL\") | summarize Rows = count(), Devices = dcount(ComputerName), LastIngest = max(TimeGenerated) | extend Dataset = \"ServicesInventory\"),\r\n    (table(\"{TablePrefix}DockHealthInventory_v2_CL\") | summarize Rows = count(), Devices = dcount(ComputerName), LastIngest = max(TimeGenerated) | extend Dataset = \"DockHealthInventory\"),\r\n    (table(\"{TablePrefix}BatteryHealthInventory_v2_CL\") | summarize Rows = count(), Devices = dcount(ComputerName), LastIngest = max(TimeGenerated) | extend Dataset = \"BatteryHealthInventory\"),\r\n    (table(\"{TablePrefix}BIOSSettingInventory_v2_CL\") | summarize Rows = count(), Devices = dcount(ComputerName), LastIngest = max(TimeGenerated) | extend Dataset = \"BIOSSettingInventory\")\r\n    | extend Provisioned = 1;\r\nprint d = datasets\r\n| mv-expand d\r\n| project Dataset = tostring(d)\r\n| join kind=leftouter (actual) on Dataset\r\n| project-away Dataset1\r\n| extend\r\n    Table            = strcat(\"{TablePrefix}\", Dataset, \"_v2_CL\"),\r\n    HoursSinceIngest = iff(isnull(LastIngest), real(null), round(todouble(datetime_diff(\"Minute\", now(), LastIngest)) / 60.0, 1))\r\n| extend Status = case(\r\n      isnull(Provisioned),                     \"Not provisioned\",\r\n      isnull(LastIngest),                      \"No data in range\",\r\n      HoursSinceIngest > todouble(staleHours), \"Stale\",\r\n                                               \"Current\")\r\n| project Dataset, Table, Status, Rows = coalesce(Rows, 0), Devices = coalesce(Devices, 0), LastIngest, HoursSinceIngest\r\n| sort by Dataset asc",
+              "size": 0,
+              "title": "Dataset Freshness for Selected Scope",
+              "noDataMessage": "No datasets responded for this scope.",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "Status",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Current",
+                          "representation": "success",
+                          "text": "Current"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Stale",
+                          "representation": "warning",
+                          "text": "Stale"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "No data in range",
+                          "representation": "failed",
+                          "text": "No data in range"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "No data",
+                          "representation": "failed",
+                          "text": "No data"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Not provisioned",
+                          "representation": "info",
+                          "text": "Not provisioned"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "unknown",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "HoursSinceIngest",
+                    "formatter": 4,
+                    "formatOptions": {
+                      "palette": "greenRed",
+                      "min": 0,
+                      "max": 72
+                    }
+                  },
+                  {
+                    "columnMatch": "LastIngest",
+                    "formatter": 6
+                  },
+                  {
+                    "columnMatch": "Rows",
+                    "formatter": 8,
+                    "formatOptions": {
+                      "palette": "blue"
+                    }
+                  },
+                  {
+                    "columnMatch": "Devices",
+                    "formatter": 8,
+                    "formatOptions": {
+                      "palette": "blue"
+                    }
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 100
+              }
+            },
+            "name": "freshness-datasets"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "showExportToExcel": true,
+              "query": "let seeded = dynamic([{SeededPrefixes}]);\r\nlet datasets = dynamic([\"DeviceInventory\", \"CollectionMetadata\", \"PlatformSecurityInventory\", \"SystemConfigInventory\", \"AppInventory\", \"ServicesInventory\", \"DockHealthInventory\", \"BatteryHealthInventory\", \"BIOSSettingInventory\"]);\r\nlet staleHours = {StaleHours};\r\nlet usage = Usage\r\n    | where DataType endswith \"_v2_CL\"\r\n    | summarize LastIngest = max(EndTime), Quantity = sum(Quantity) by DataType;\r\nlet discovered = usage\r\n    | where DataType endswith \"DeviceInventory_v2_CL\"\r\n    | project Prefix = replace_string(DataType, \"DeviceInventory_v2_CL\", \"\");\r\nlet prefixes = union\r\n        (print p = seeded | mv-expand p | project Prefix = tostring(p)),\r\n        discovered\r\n    | where isnotempty(Prefix)\r\n    | distinct Prefix;\r\nprefixes\r\n| extend Dataset = datasets\r\n| mv-expand Dataset\r\n| project Prefix, Dataset = tostring(Dataset)\r\n| extend DataType = strcat(Prefix, Dataset, \"_v2_CL\")\r\n| join kind=leftouter (usage) on DataType\r\n| extend HoursSinceIngest = iff(isnull(LastIngest), real(null), round(todouble(datetime_diff(\"Minute\", now(), LastIngest)) / 60.0, 1))\r\n| extend Status = case(\r\n      isnull(LastIngest),                      \"No data\",\r\n      HoursSinceIngest > todouble(staleHours), \"Stale\",\r\n                                               \"Current\")\r\n| project Scope = Prefix, Dataset, Table = DataType, Status, LastIngest, HoursSinceIngest, DataMB = round(coalesce(Quantity, 0.0), 2)\r\n| sort by Scope asc, Dataset asc",
+              "size": 0,
+              "title": "Scope Comparison Across Inventory Scopes",
+              "noDataMessage": "No inventory scopes resolved. Check the SeededPrefixes parameter.",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "Status",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Current",
+                          "representation": "success",
+                          "text": "Current"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Stale",
+                          "representation": "warning",
+                          "text": "Stale"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "No data in range",
+                          "representation": "failed",
+                          "text": "No data in range"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "No data",
+                          "representation": "failed",
+                          "text": "No data"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Not provisioned",
+                          "representation": "info",
+                          "text": "Not provisioned"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "unknown",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "HoursSinceIngest",
+                    "formatter": 4,
+                    "formatOptions": {
+                      "palette": "greenRed",
+                      "min": 0,
+                      "max": 72
+                    }
+                  },
+                  {
+                    "columnMatch": "LastIngest",
+                    "formatter": 6
+                  },
+                  {
+                    "columnMatch": "DataMB",
+                    "formatter": 8,
+                    "formatOptions": {
+                      "palette": "blue"
+                    },
+                    "numberFormat": {
+                      "unit": 4,
+                      "options": {
+                        "style": "decimal",
+                        "maximumFractionDigits": 2
+                      }
+                    }
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 500,
+                "hierarchySettings": {
+                  "treeType": 1,
+                  "groupBy": [
+                    "Scope"
+                  ],
+                  "expandTopLevel": false
+                }
+              }
+            },
+            "name": "freshness-scopes"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "showExportToExcel": true,
+              "query": "let staleHours = {StaleHours};\r\ntable(\"{TablePrefix}CollectionMetadata_v2_CL\")\r\n| summarize arg_max(TimeGenerated, *) by ComputerName\r\n| where isempty(\"{DeviceName}\") or ComputerName has \"{DeviceName}\"\r\n| extend LastRun = coalesce(todatetime(RunTimestampUtc), TimeGenerated)\r\n| extend HoursSinceRun = round(todouble(datetime_diff(\"Minute\", now(), LastRun)) / 60.0, 1)\r\n| where HoursSinceRun > todouble(staleHours)\r\n| project ComputerName, ManagedDeviceName, AgentVersion, FormFactor, LastRun, HoursSinceRun, DaysSinceRun = round(HoursSinceRun / 24.0, 1)\r\n| sort by HoursSinceRun desc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "Stale Devices (30-Day Lookback)",
+              "noDataMessage": "No stale devices - every device in this scope reported inside the threshold.",
+              "timeContext": {
+                "durationMs": 2592000000
+              },
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "HoursSinceRun",
+                    "formatter": 4,
+                    "formatOptions": {
+                      "palette": "greenRed",
+                      "min": 0,
+                      "max": 336
+                    }
+                  },
+                  {
+                    "columnMatch": "DaysSinceRun",
+                    "formatter": 4,
+                    "formatOptions": {
+                      "palette": "greenRed",
+                      "min": 0,
+                      "max": 14
+                    }
+                  },
+                  {
+                    "columnMatch": "LastRun",
+                    "formatter": 6
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 1000
+              },
+              "titleOptions": {
+                "icon": "2"
+              }
+            },
+            "name": "freshness-stale-devices"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "table(\"{TablePrefix}CollectionMetadata_v2_CL\")\r\n| summarize Devices = dcount(ComputerName) by bin(TimeGenerated, 1d)\r\n| sort by TimeGenerated asc",
+              "size": 0,
+              "title": "Devices Reporting per Day",
+              "noDataMessage": "No collection metadata in the selected time range.",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "timechart",
+              "chartSettings": {
+                "showLegend": true,
+                "yAxis": [
+                  "Devices"
+                ]
+              }
+            },
+            "name": "freshness-trend"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "freshness"
+      },
+      "name": "group-freshness"
+    }
+  ],
+  "styleSettings": {},
+  "fallbackResourceIds": [
+    "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-your-monitoring/providers/Microsoft.OperationalInsights/workspaces/your-log-analytics-workspace"
+  ],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}
