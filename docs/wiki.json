@@ -1,28 +1,28 @@
 {
   "name": "Azure",
   "tagline": "Automations and Log Analytics, kept as code in one place.",
-  "introduction": "{name} is one repository for Azure work. Each piece stands on its own: it has its own notes and tests, and you deploy only what you need.",
-  "notice": "**New repository.** The layout and the checks are in place. The first automations and queries are still to come.",
+  "introduction": "{name} is one repository for Azure work, so there's a single place to look. Each piece stands on its own: it comes with its own notes and tests, and you deploy only what you need.",
+  "notice": "**The repository is new.** The layout and the checks are in place. The first automations and queries are planned.",
   "banner": "docs/images/wiki/banner.svg",
   "start": [
     {
       "title": "Prepare",
-      "text": "Install the tools and sign in: [getting started](getting-started.md)."
+      "text": "Install the tools and sign in with [Getting Started](getting-started.md)."
     },
     {
-      "title": "Look first",
+      "title": "Look First",
       "text": "See what a deployment would change [before you run it](getting-started.md#look-before-you-deploy)."
     },
     {
-      "title": "Add your own",
+      "title": "Add Your Own",
       "text": "Build an [automation](automations.md) or a [query](log-analytics.md)."
     }
   ],
   "guides": [
     {
-      "title": "Getting started",
+      "title": "Getting Started",
       "file": "docs/getting-started.md",
-      "group": "Get started",
+      "group": "Get Started",
       "icon": "docs/images/wiki/getting-started.svg",
       "summary": "The tools you need, and how to try something without changing your account."
     },
@@ -31,7 +31,7 @@
       "file": "docs/automations.md",
       "group": "Build",
       "icon": "docs/images/wiki/automations.svg",
-      "summary": "What belongs to an automation, its permissions, and the steps before it goes live."
+      "summary": "What belongs in an automation's folder, its permissions, and the steps before it goes live."
     },
     {
       "title": "Log Analytics",
@@ -41,7 +41,7 @@
       "summary": "Queries, alert rules and workbooks as code."
     },
     {
-      "title": "Working safely",
+      "title": "Working Safely",
       "file": "docs/working-safely.md",
       "group": "Rules",
       "icon": "docs/images/wiki/working-safely.svg",
