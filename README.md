@@ -9,14 +9,14 @@ One repository for Azure work, so there's a single place to look. Each piece sta
 and tests, and you deploy only what you need.
 
 > [!NOTE]
-> **The repository is new.** The automations here haven't been tried on a live environment yet. The first queries are planned.
+> **The repository is new.** Nothing here has been tried on a live environment yet. The first queries are planned.
 
 ## What Goes Where
 
 | Folder | What it's for |
 |---|---|
 | [`automations/`](automations/README.md) | Runbooks, functions, logic apps and scheduled scripts |
-| [`log-analytics/`](log-analytics/README.md) | KQL queries, alert rules and workbooks |
+| [`log-analytics/`](log-analytics/README.md) | Enhanced Inventory, KQL queries, alert rules and workbooks |
 | [`docs/`](docs/getting-started.md) | The guides, which the wiki is made from |
 
 ## Guides
@@ -25,6 +25,7 @@ and tests, and you deploy only what you need.
 - **[Automations](docs/automations.md):** how an automation is built, tested and deployed
 - **[TOPdesk Asset Sync](docs/topdesk-asset-sync.md):** how to keep TOPdesk assets in step with Intune and Azure
 - **[TOPdesk Helpdesk Reporting](docs/topdesk-helpdesk-reporting.md):** how to publish monthly service desk reports to SharePoint
+- **[Enhanced Inventory](docs/enhanced-inventory.md):** how to collect hardware, software and security details of your devices
 - **[Log Analytics](docs/log-analytics.md):** how queries, alert rules and workbooks are kept
 - **[Working Safely](docs/working-safely.md):** what never gets committed, and the checks on each change
 

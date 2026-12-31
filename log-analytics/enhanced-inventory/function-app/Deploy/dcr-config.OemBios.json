@@ -1,0 +1,30 @@
+{
+  "retentionInDays": 10,
+  "totalRetentionInDays": 10,
+  "_comment": "Schema for the OEM BIOS catalog table written by the OemBiosCatalogCollector timer function. One row per (OEM, SKU) and run, holding the LATEST published BIOS/UEFI version, so reports can join it to the installed BiosVersion in DeviceInventory and flag out-of-date firmware. retentionInDays/totalRetentionInDays (10 days) keep this snapshot table small; Deploy-EndpointDcr.ps1 applies them on table create/update, so a -Force rebuild keeps the short retention. The table has no audience prefix, because the OEM catalog is the same for every device: deploy it WITHOUT -SitePrefixes, to its own DCR, with -ImmutableIdAppSetting OemBiosDcrImmutableId. The function sends the key 'OEMBIOSInformation' (stream Custom-OEMBIOSInformation -> table OEMBIOSInformation_v2_CL).",
+  "logTypes": [
+    {
+      "name": "OEMBIOSInformation",
+      "tableName": "OEMBIOSInformation_v2_CL",
+      "transformKql": "source | extend TimeGenerated = now(), OEMDate = todatetime(OEMDate), CollectedUtc = todatetime(CollectedUtc)",
+      "columns": {
+        "OEM": "string",
+        "SKU": "string",
+        "Model": "string",
+        "OEMVersion": "string",
+        "OEMDate": "datetime",
+        "CatalogSource": "string",
+        "CollectedUtc": "datetime"
+      },
+      "streamColumns": {
+        "OEM": "string",
+        "SKU": "string",
+        "Model": "string",
+        "OEMVersion": "string",
+        "OEMDate": "string",
+        "CatalogSource": "string",
+        "CollectedUtc": "string"
+      }
+    }
+  ]
+}

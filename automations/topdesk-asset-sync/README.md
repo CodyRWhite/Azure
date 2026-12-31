@@ -99,7 +99,7 @@ missing-field counts.
 
 ## Log Analytics Columns
 
-The tables come from an inventory agent that is not included. Column names are fixed in the script;
+The tables come from an inventory agent, such as [Enhanced Inventory](../../docs/enhanced-inventory.md). Column names are fixed in the script;
 if yours differ, rename them in the two queries with `project-rename`. The newest row per device from
 the last 45 days is used.
 

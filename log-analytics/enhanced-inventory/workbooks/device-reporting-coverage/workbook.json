@@ -1,0 +1,1117 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "## Device Reporting & Coverage\n\nReconciles the **authoritative device directory** (Intune, Entra, Azure VM/Arc, Autopilot) against the **inventory telemetry** (who actually reported). Answers: *are all my devices reporting, are they compliant, and which are stale enough to clean up?*\n\n> **Not every panel works out of the box.** `AzureServers_v2_CL`, `AutopilotDevices_v2_CL`, `EntraDevices_v2_CL` and `IntuneDevices_v2_CL` are not created by this package. Panels that read them return an error until you supply those tables; the README lists the panels and the columns."
+      },
+      "name": "title"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "title": "How to Read This Workbook",
+        "expandable": true,
+        "expanded": false,
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "Join key is `AzureADDeviceID` (servers join on name). Adjust the **Report window** and **Stale (days)** above; the new-enrollment grace period is pinned at 14 days."
+            },
+            "name": "title-body"
+          }
+        ]
+      },
+      "name": "title-about"
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "id": "p-timerange",
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "label": "Report window",
+            "type": 4,
+            "description": "Telemetry look-back used to compute each device's last report. 'Never reported' means no inventory record within this window.",
+            "isRequired": true,
+            "value": {
+              "durationMs": 7776000000
+            },
+            "typeSettings": {
+              "selectableValues": [
+                {
+                  "durationMs": 604800000
+                },
+                {
+                  "durationMs": 1209600000
+                },
+                {
+                  "durationMs": 2592000000
+                },
+                {
+                  "durationMs": 7776000000
+                },
+                {
+                  "durationMs": 15552000000
+                }
+              ],
+              "allowCustom": true
+            }
+          },
+          {
+            "id": "p-workspace",
+            "version": "KqlParameterItem/1.0",
+            "name": "Workspace",
+            "label": "Workspace",
+            "type": 5,
+            "description": "Log Analytics workspace holding the directory + inventory tables.",
+            "isRequired": true,
+            "queryType": 0,
+            "resourceType": "microsoft.operationalinsights/workspaces",
+            "value": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-your-monitoring/providers/Microsoft.OperationalInsights/workspaces/your-log-analytics-workspace",
+            "crossComponentResources": [
+              "value::all"
+            ],
+            "typeSettings": {
+              "resourceTypeFilter": {
+                "microsoft.operationalinsights/workspaces": true
+              },
+              "additionalResourceOptions": [
+                "value::1"
+              ]
+            },
+            "isHiddenWhenLocked": true
+          },
+          {
+            "id": "p-staledays",
+            "version": "KqlParameterItem/1.0",
+            "name": "StaleDays",
+            "label": "Stale (days)",
+            "type": 1,
+            "description": "A device is 'Stale' if its last report (or Intune sync) is older than this many days.",
+            "isRequired": true,
+            "value": "14"
+          },
+          {
+            "id": "p-gracedays",
+            "version": "KqlParameterItem/1.0",
+            "name": "GraceDays",
+            "label": "New-enrollment grace (days)",
+            "type": 1,
+            "description": "Devices enrolled within this many days are treated as 'new' (awaiting first report) rather than failing, since they may not be handed out yet.",
+            "isRequired": true,
+            "value": "14",
+            "isHiddenWhenLocked": true
+          },
+          {
+            "id": "p-devicename",
+            "version": "KqlParameterItem/1.0",
+            "name": "DeviceName",
+            "label": "Device filter",
+            "type": 1,
+            "description": "Optional. Filters grids by device name / serial / display name (contains).",
+            "isRequired": false,
+            "value": ""
+          },
+          {
+            "id": "p-selectedtab",
+            "version": "KqlParameterItem/1.0",
+            "name": "SelectedTab",
+            "type": 1,
+            "isRequired": true,
+            "value": "overview",
+            "isHiddenWhenLocked": true
+          },
+          {
+            "id": "redact-param",
+            "version": "KqlParameterItem/1.0",
+            "name": "Redact",
+            "label": "Identifiers",
+            "type": 2,
+            "isRequired": true,
+            "typeSettings": {
+              "additionalResourceOptions": []
+            },
+            "jsonData": "[{\"value\": \"off\", \"label\": \"Show Identifiers\"}, {\"value\": \"on\", \"label\": \"Hide Identifiers\", \"selected\": true}]"
+          }
+        ],
+        "style": "pills",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces"
+      },
+      "name": "parameters"
+    },
+    {
+      "type": 11,
+      "content": {
+        "version": "LinkItem/1.0",
+        "style": "tabs",
+        "links": [
+          {
+            "id": "tab-overview",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Overview",
+            "subTarget": "overview",
+            "style": "link"
+          },
+          {
+            "id": "tab-reporting",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Device Reporting",
+            "subTarget": "reporting",
+            "style": "link"
+          },
+          {
+            "id": "tab-compliance",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Device Compliance",
+            "subTarget": "compliance",
+            "style": "link"
+          },
+          {
+            "id": "tab-stale",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Stale Devices",
+            "subTarget": "stale",
+            "style": "link"
+          },
+          {
+            "id": "tab-autopilot",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Autopilot Coverage",
+            "subTarget": "autopilot",
+            "style": "link"
+          },
+          {
+            "id": "tab-entra",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Entra Coverage",
+            "subTarget": "entra",
+            "style": "link"
+          },
+          {
+            "id": "tab-linux",
+            "cellValue": "SelectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Linux Servers",
+            "subTarget": "linux",
+            "style": "link"
+          }
+        ]
+      },
+      "name": "tabs"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "title": "About This Tab",
+              "expandable": true,
+              "expanded": false,
+              "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "**Coverage, not compliance** — whether each device is reporting at all. A device missing here is invisible to every other workbook in this workspace, which makes its patch state and inventory *unknown* rather than good.\n\nWindows clients come from Intune; servers come from Azure VM and Arc. A device enrolled recently enough to still be inside the grace window is flagged `New` rather than counted as a failure, so a burst of enrolments does not read as a burst of problems."
+                  },
+                  "name": "overview-about-body"
+                }
+              ]
+            },
+            "name": "overview-about"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let reports = union isfuzzy=true (Workstations_DeviceInventory_v2_CL | extend Fleet='Workstation'), (Servers_DeviceInventory_v2_CL | extend Fleet = iff(tostring(coalesce(column_ifexists('Platform', ''), '')) == 'Linux', 'Linux Server', 'Windows Server')) | where isnotempty(ComputerName) | summarize LastReport = max(TimeGenerated) by nameKey = tolower(tostring(ComputerName)); let intune = IntuneDevices | where OS == 'Windows' | summarize arg_max(TimeGenerated, *) by DeviceId | extend nameKey = tolower(tostring(DeviceName)); let j = intune | join kind=leftouter reports on nameKey | extend DaysSinceReport = iff(isnull(LastReport), long(null), datetime_diff('day', now(), LastReport)); union (j | summarize r=countif(isnotnull(LastReport)), t=count() | extend Value=round(100.0*r/t,1), Metric='Coverage %', o=0 | project Metric, Value, o), (j | summarize Value=todouble(count()) | extend Metric='Enrolled Windows (Intune)', o=1), (j | where isnotnull(LastReport) | summarize Value=todouble(count()) | extend Metric='Reporting', o=2), (j | where DaysSinceReport > {StaleDays} | summarize Value=todouble(count()) | extend Metric='Stale (>{StaleDays}d)', o=3), (j | where isnull(LastReport) | summarize Value=todouble(count()) | extend Metric='Never reported', o=4) | order by o asc | project Metric, Value",
+              "size": 3,
+              "title": "Intune Windows Coverage",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "titleContent": {
+                  "columnMatch": "Metric",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "Value",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "auto"
+                  },
+                  "numberFormat": {
+                    "unit": 0,
+                    "options": {
+                      "maximumFractionDigits": 1
+                    }
+                  }
+                },
+                "showBorder": true
+              }
+            },
+            "name": "ov-coverage-tiles"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let reports = union isfuzzy=true (Workstations_DeviceInventory_v2_CL | extend Fleet='Workstation'), (Servers_DeviceInventory_v2_CL | extend Fleet = iff(tostring(coalesce(column_ifexists('Platform', ''), '')) == 'Linux', 'Linux Server', 'Windows Server')) | where isnotempty(ComputerName) | summarize LastReport = max(TimeGenerated) by nameKey = tolower(tostring(ComputerName)); let intune = IntuneDevices | where OS == 'Windows' | summarize arg_max(TimeGenerated, *) by DeviceId | extend nameKey = tolower(tostring(DeviceName)); intune | join kind=leftouter reports on nameKey | extend DaysSinceReport = iff(isnull(LastReport), long(null), datetime_diff('day', now(), LastReport)), EnrollAgeDays = datetime_diff('day', now(), todatetime(CreatedDate)) | extend ReportStatus = case(isnull(LastReport) and EnrollAgeDays <= {GraceDays}, 'New - awaiting first report', isnull(LastReport), 'Never reported', DaysSinceReport <= {StaleDays}, 'Reporting', 'Stale') | summarize Devices = count() by ReportStatus | order by Devices desc",
+              "size": 1,
+              "title": "Reporting Status Breakdown",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "piechart"
+            },
+            "customWidth": "50",
+            "name": "ov-status-pie"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let sreports = Servers_DeviceInventory_v2_CL | where isnotempty(ComputerName) | summarize LastReport = max(TimeGenerated) by nameKey = tolower(tostring(ComputerName)); let servers = AzureServers_v2_CL | summarize arg_max(TimeGenerated, *) by ResourceId | extend nameKey = tolower(tostring(Name)); servers | join kind=leftouter sreports on nameKey | extend DaysSinceReport = iff(isnull(LastReport), long(null), datetime_diff('day', now(), LastReport)) | extend ReportStatus = case(isnull(LastReport), 'Never reported', DaysSinceReport <= {StaleDays}, 'Reporting', 'Stale') | summarize Servers = count() by ReportStatus | order by Servers desc",
+              "size": 1,
+              "title": "Server Reporting Status",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "piechart"
+            },
+            "customWidth": "50",
+            "name": "ov-server-pie"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "overview"
+      },
+      "name": "group-overview"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "title": "About This Tab",
+              "expandable": true,
+              "expanded": false,
+              "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "Per-device reporting status. `Stale` means the device has not checked in within the stale threshold; `New` means it enrolled recently enough to still be inside the grace period, so it is not yet expected to have reported.\n\nBoth thresholds are parameters at the top of the workbook. Raise them before treating a long list as a real problem — the default is deliberately tight."
+                  },
+                  "name": "reporting-about-body"
+                }
+              ]
+            },
+            "name": "reporting-about"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let reports = union isfuzzy=true (Workstations_DeviceInventory_v2_CL | extend Fleet='Workstation'), (Servers_DeviceInventory_v2_CL | extend Fleet = iff(tostring(coalesce(column_ifexists('Platform', ''), '')) == 'Linux', 'Linux Server', 'Windows Server')) | where isnotempty(ComputerName) | summarize LastReport = max(TimeGenerated) by nameKey = tolower(tostring(ComputerName)); let intune = IntuneDevices | where OS == 'Windows' | summarize arg_max(TimeGenerated, *) by DeviceId | extend nameKey = tolower(tostring(DeviceName)); intune | join kind=leftouter reports on nameKey | extend DaysSinceReport = iff(isnull(LastReport), long(null), datetime_diff('day', now(), LastReport)), EnrollAgeDays = datetime_diff('day', now(), todatetime(CreatedDate)) | extend ReportStatus = case(isnull(LastReport) and EnrollAgeDays <= {GraceDays}, 'New - awaiting first report', isnull(LastReport), 'Never reported', DaysSinceReport <= {StaleDays}, 'Reporting', 'Stale') | where isempty('{DeviceName}') or DeviceName has '{DeviceName}' | project DeviceName, ReportStatus, DaysSinceReport, LastReport, LastContact, EnrollAgeDays, CompliantState, UPN, OSVersion, DeviceId | order by ReportStatus asc, DaysSinceReport desc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    DeviceName = iff('{Redact}' == 'on' and isnotempty(DeviceName) and DeviceName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(DeviceName), 0, 6))), DeviceName),\n    UPN = iff('{Redact}' == 'on' and isnotempty(UPN) and UPN !startswith '(', strcat('user-', substring(hash_sha256(UPN), 0, 6), '@redacted.local'), UPN)",
+              "size": 0,
+              "title": "Intune Windows Device Reporting Status",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "ReportStatus",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Reporting",
+                          "representation": "success",
+                          "text": "{0}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "New - awaiting first report",
+                          "representation": "info",
+                          "text": "{0}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Stale",
+                          "representation": "3",
+                          "text": "{0}"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "failed",
+                          "text": "{0}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "DaysSinceReport",
+                    "formatter": 4,
+                    "formatOptions": {
+                      "palette": "redGreen",
+                      "min": 0,
+                      "max": 30
+                    }
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 5000,
+                "sortBy": [
+                  {
+                    "itemKey": "DaysSinceReport",
+                    "sortOrder": 2
+                  }
+                ]
+              }
+            },
+            "name": "rep-intune-grid"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let sreports = Servers_DeviceInventory_v2_CL | where isnotempty(ComputerName) | summarize LastReport = max(TimeGenerated) by nameKey = tolower(tostring(ComputerName)); let servers = AzureServers_v2_CL | summarize arg_max(TimeGenerated, *) by ResourceId | extend nameKey = tolower(tostring(Name)); servers | join kind=leftouter sreports on nameKey | extend DaysSinceReport = iff(isnull(LastReport), long(null), datetime_diff('day', now(), LastReport)) | extend ReportStatus = case(isnull(LastReport), 'Never reported', DaysSinceReport <= {StaleDays}, 'Reporting', 'Stale') | where isempty('{DeviceName}') or Name has '{DeviceName}' | project Name, ResourceType, ReportStatus, DaysSinceReport, LastReport, Status, PowerState, OSName, SubscriptionId, ResourceGroup | order by ReportStatus asc, DaysSinceReport desc",
+              "size": 0,
+              "title": "Azure VM and Arc Server Reporting Status",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "ReportStatus",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Reporting",
+                          "representation": "success",
+                          "text": "{0}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Stale",
+                          "representation": "3",
+                          "text": "{0}"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "failed",
+                          "text": "{0}"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 5000,
+                "sortBy": [
+                  {
+                    "itemKey": "DaysSinceReport",
+                    "sortOrder": 2
+                  }
+                ]
+              }
+            },
+            "name": "rep-server-grid"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "reporting"
+      },
+      "name": "group-reporting"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "title": "About This Tab",
+              "expandable": true,
+              "expanded": false,
+              "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "Intune compliance policy results. The breakdown counts devices by state; the detail grid names the specific policy and setting each non-compliant device failed.\n\n**Compliance state is only as current as the device's last check-in**, so read this beside the Stale Devices tab. A device that stopped reporting keeps its last known state, and goes on looking compliant long after it stopped being so."
+                  },
+                  "name": "compliance-about-body"
+                }
+              ]
+            },
+            "name": "compliance-about"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "IntuneDevices | where OS == 'Windows' | summarize arg_max(TimeGenerated, *) by DeviceId | summarize Devices = count() by CompliantState | order by Devices desc",
+              "size": 1,
+              "title": "Compliance State Breakdown",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "piechart"
+            },
+            "customWidth": "40",
+            "name": "comp-pie"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "IntuneDevices_v2_CL | summarize arg_max(TimeGenerated, *) by ManagedDeviceId | where ComplianceState != 'compliant' | where isempty('{DeviceName}') or DeviceName has '{DeviceName}' | extend fsArr = iff(isnull(ComplianceFailedSettings) or array_length(ComplianceFailedSettings)==0, pack_array(bag_pack('Policy','(no per-setting detail)','Setting','','State',ComplianceState)), ComplianceFailedSettings) | mv-expand fs = fsArr | extend Policy = tostring(fs.Policy), Setting = tostring(fs.Setting), State = tostring(fs.State) | project DeviceName, UserPrincipalName, ComplianceState, Policy, Setting, State, LastSyncDateTime, ComplianceGracePeriodExpiration, AzureADDeviceID | order by DeviceName asc",
+              "size": 0,
+              "title": "Non-Compliant Devices and Failing Settings",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "State",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "nonCompliant",
+                          "representation": "failed",
+                          "text": "{0}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "error",
+                          "representation": "failed",
+                          "text": "{0}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "conflict",
+                          "representation": "3",
+                          "text": "{0}"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "2",
+                          "text": "{0}"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 10000,
+                "sortBy": [
+                  {
+                    "itemKey": "DeviceName",
+                    "sortOrder": 1
+                  }
+                ]
+              },
+              "titleOptions": {
+                "icon": "2"
+              }
+            },
+            "customWidth": "60",
+            "name": "comp-detail-grid"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "compliance"
+      },
+      "name": "group-compliance"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "title": "About This Tab",
+              "expandable": true,
+              "expanded": false,
+              "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "**Cleanup candidates.** Devices whose Intune last-sync **and** inventory last-report are both older than the stale threshold, and that were enrolled longer ago than the grace window (so freshly enrolled / in-transition devices are excluded). Review before deleting from Intune/Entra."
+                  },
+                  "name": "stale-note-body"
+                }
+              ]
+            },
+            "name": "stale-note-about"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let reports = union isfuzzy=true (Workstations_DeviceInventory_v2_CL | extend Fleet='Workstation'), (Servers_DeviceInventory_v2_CL | extend Fleet = iff(tostring(coalesce(column_ifexists('Platform', ''), '')) == 'Linux', 'Linux Server', 'Windows Server')) | where isnotempty(ComputerName) | summarize LastReport = max(TimeGenerated) by nameKey = tolower(tostring(ComputerName)); let intune = IntuneDevices | where OS == 'Windows' | summarize arg_max(TimeGenerated, *) by DeviceId | extend nameKey = tolower(tostring(DeviceName)); intune | join kind=leftouter reports on nameKey | extend DaysSinceReport = iff(isnull(LastReport), long(null), datetime_diff('day', now(), LastReport)), DaysSinceSync = datetime_diff('day', now(), todatetime(LastContact)), EnrollAgeDays = datetime_diff('day', now(), todatetime(CreatedDate)) | where EnrollAgeDays > {GraceDays} | where DaysSinceSync > {StaleDays} and (isnull(LastReport) or DaysSinceReport > {StaleDays}) | where isempty('{DeviceName}') or DeviceName has '{DeviceName}' | extend NeverReported = isnull(LastReport) | project DeviceName, UPN, CompliantState, DaysSinceSync, LastContact, NeverReported, DaysSinceReport, LastReport, EnrollAgeDays, OSVersion, SerialNumber, DeviceId | order by DaysSinceSync desc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    DeviceName = iff('{Redact}' == 'on' and isnotempty(DeviceName) and DeviceName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(DeviceName), 0, 6))), DeviceName),\n    UPN = iff('{Redact}' == 'on' and isnotempty(UPN) and UPN !startswith '(', strcat('user-', substring(hash_sha256(UPN), 0, 6), '@redacted.local'), UPN),\n    SerialNumber = iff('{Redact}' == 'on' and isnotempty(SerialNumber) and SerialNumber !startswith '(', strcat('SN', toupper(substring(hash_sha256(SerialNumber), 0, 8))), SerialNumber)",
+              "size": 0,
+              "title": "Stale Cleanup Candidates",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "DaysSinceSync",
+                    "formatter": 4,
+                    "formatOptions": {
+                      "palette": "redGreen",
+                      "min": 0,
+                      "max": 90
+                    }
+                  },
+                  {
+                    "columnMatch": "NeverReported",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "true",
+                          "representation": "failed",
+                          "text": "Never"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "2",
+                          "text": "Has reported"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 5000,
+                "sortBy": [
+                  {
+                    "itemKey": "DaysSinceSync",
+                    "sortOrder": 2
+                  }
+                ]
+              },
+              "titleOptions": {
+                "icon": "2"
+              }
+            },
+            "name": "stale-grid"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "stale"
+      },
+      "name": "group-stale"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "title": "About This Tab",
+              "expandable": true,
+              "expanded": false,
+              "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "**Autopilot reconciliation.** Autopilot device identities (Graph, `AutopilotDevices_v2_CL`) matched to the Intune device list (`IntuneDevices`) on managed-device id. Flags identities with **no matching Intune device** (registered but never enrolled / orphaned after wipe) and **stale last-contact**. `EnrollmentState` and last-contact age help separate genuinely abandoned hardware from devices mid-onboarding."
+                  },
+                  "name": "ap-note-body"
+                }
+              ]
+            },
+            "name": "ap-note-about"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let intune = IntuneDevices | where OS == 'Windows' | summarize arg_max(TimeGenerated, *) by DeviceId; let ap = AutopilotDevices_v2_CL | summarize arg_max(TimeGenerated, *) by Id; ap | join kind=leftouter (intune | project mdId=DeviceId, iName=DeviceName, iSync=LastContact, iCompliance=CompliantState) on $left.ManagedDeviceId == $right.mdId | extend HasIntune = isnotempty(iName), ContactAgeDays = iff(isnull(LastContactedDateTime), long(null), datetime_diff('day', now(), LastContactedDateTime)) | extend MatchStatus = case(not(HasIntune), 'No matching Intune device', ContactAgeDays > {StaleDays}, 'Stale Autopilot contact', 'OK') | where isempty('{DeviceName}') or SerialNumber has '{DeviceName}' or iName has '{DeviceName}' | project SerialNumber, Model, Manufacturer, GroupTag, EnrollmentState, DeploymentProfileAssignmentStatus, LastContactedDateTime, ContactAgeDays, HasIntune, IntuneDevice=iName, IntuneLastSync=iSync, MatchStatus, AzureADDeviceID | order by MatchStatus asc, ContactAgeDays desc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    SerialNumber = iff('{Redact}' == 'on' and isnotempty(SerialNumber) and SerialNumber !startswith '(', strcat('SN', toupper(substring(hash_sha256(SerialNumber), 0, 8))), SerialNumber)",
+              "size": 0,
+              "title": "Autopilot Identities vs Intune",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "MatchStatus",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "OK",
+                          "representation": "success",
+                          "text": "{0}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Stale Autopilot contact",
+                          "representation": "3",
+                          "text": "{0}"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "failed",
+                          "text": "{0}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "HasIntune",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "true",
+                          "representation": "success",
+                          "text": "Yes"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "failed",
+                          "text": "No"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 5000,
+                "sortBy": [
+                  {
+                    "itemKey": "ContactAgeDays",
+                    "sortOrder": 2
+                  }
+                ]
+              }
+            },
+            "name": "ap-grid"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "autopilot"
+      },
+      "name": "group-autopilot"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "title": "About This Tab",
+              "expandable": true,
+              "expanded": false,
+              "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "**Entra Windows devices.** The directory-of-record for device objects. Flags Windows devices **not managed by Intune** (`ManagedByIntune = No`) and those with a **stale last sign-in**. Useful for finding registered-but-unmanaged devices and disabled/abandoned objects to clean up."
+                  },
+                  "name": "entra-note-body"
+                }
+              ]
+            },
+            "name": "entra-note-about"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let intune = IntuneDevices | where OS == 'Windows' | summarize arg_max(TimeGenerated, *) by DeviceId | extend nameKey = tolower(tostring(DeviceName)); EntraDevices_v2_CL | summarize arg_max(TimeGenerated, *) by AzureADDeviceID | extend nameKey = tolower(tostring(DisplayName)) | join kind=leftouter (intune | project nameKey, iName=DeviceName) on nameKey | extend ManagedByIntune = isnotempty(iName), SignInAgeDays = iff(isnull(ApproximateLastSignInDateTime), long(null), datetime_diff('day', now(), ApproximateLastSignInDateTime)) | extend EntraStatus = case(not(ManagedByIntune), 'Not in Intune', SignInAgeDays > {StaleDays}, 'Stale sign-in', 'OK') | where isempty('{DeviceName}') or DisplayName has '{DeviceName}' | project DisplayName, TrustType, AccountEnabled, IsManaged, IsCompliant, ManagedByIntune, ApproximateLastSignInDateTime, SignInAgeDays, RegistrationDateTime, OperatingSystemVersion, EntraStatus, AzureADDeviceID | order by EntraStatus asc, SignInAgeDays desc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    DisplayName = iff('{Redact}' == 'on' and isnotempty(DisplayName) and DisplayName !startswith '(', strcat('User ', toupper(substring(hash_sha256(DisplayName), 0, 6))), DisplayName)",
+              "size": 0,
+              "title": "Entra Windows Devices vs Intune Management",
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "EntraStatus",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "OK",
+                          "representation": "success",
+                          "text": "{0}"
+                        },
+                        {
+                          "operator": "==",
+                          "thresholdValue": "Stale sign-in",
+                          "representation": "3",
+                          "text": "{0}"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "failed",
+                          "text": "{0}"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "columnMatch": "ManagedByIntune",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "true",
+                          "representation": "success",
+                          "text": "Yes"
+                        },
+                        {
+                          "operator": "Default",
+                          "thresholdValue": null,
+                          "representation": "failed",
+                          "text": "No"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "filter": true,
+                "rowLimit": 10000,
+                "sortBy": [
+                  {
+                    "itemKey": "SignInAgeDays",
+                    "sortOrder": 2
+                  }
+                ]
+              }
+            },
+            "name": "entra-grid"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "entra"
+      },
+      "name": "group-entra"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 12,
+            "content": {
+              "version": "NotebookGroup/1.0",
+              "groupType": "editable",
+              "title": "Linux Servers",
+              "expandable": true,
+              "expanded": false,
+              "items": [
+                {
+                  "type": 1,
+                  "content": {
+                    "json": "Linux hosts report through the **same** `Servers_*` tables as Windows and are identified by the `Platform` column. Rows written by agent versions before 1.2.0 carry no `Platform` value and are treated as Windows.\n\nCollection runs from the `enhanced-inventory` systemd timer (daily, with 30 minutes of jitter). A host missing here has either not been remediated by the `ei-server-inventory` policy initiative or is failing its upload - diagnose on the host with `journalctl -u enhanced-inventory.service -n 50`."
+                  },
+                  "name": "linux-intro-body"
+                }
+              ]
+            },
+            "name": "linux-intro-about"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let linuxLatest = Servers_DeviceInventory_v2_CL | extend Platform = tostring(coalesce(column_ifexists('Platform', ''), '')) | where Platform == 'Linux' | summarize arg_max(TimeGenerated, *) by ComputerName; union (linuxLatest | summarize Value = dcount(ComputerName) | extend Metric = 'Linux servers reporting', Ordinal = 0), (linuxLatest | where TimeGenerated < ago({StaleDays}d) | summarize Value = dcount(ComputerName) | extend Metric = 'Not reported recently', Ordinal = 1), (linuxLatest | where tostring(PendingReboot) in ('True', 'true') | summarize Value = dcount(ComputerName) | extend Metric = 'Pending reboot', Ordinal = 2), (linuxLatest | where tostring(OSSupportStatus) in ('OutOfSupport', 'SupportEndingSoon') | summarize Value = dcount(ComputerName) | extend Metric = 'OS out of / nearing support', Ordinal = 3) | project Metric, Value, Ordinal | order by Ordinal asc | project-away Ordinal",
+              "size": 0,
+              "title": "Linux Fleet at a Glance",
+              "timeContext": {
+                "durationMs": 0
+              },
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "titleContent": {
+                  "columnMatch": "Metric",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "Value",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "auto"
+                  },
+                  "numberFormat": {
+                    "unit": 17,
+                    "options": {
+                      "maximumFractionDigits": 0
+                    }
+                  }
+                },
+                "showBorder": true
+              }
+            },
+            "name": "linux-tiles"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let linuxLatest = Servers_DeviceInventory_v2_CL | extend Platform = tostring(coalesce(column_ifexists('Platform', ''), '')) | where Platform == 'Linux' | summarize arg_max(TimeGenerated, *) by ComputerName; linuxLatest | summarize Servers = dcount(ComputerName) by Distribution = tostring(OSName) | order by Servers desc",
+              "size": 0,
+              "title": "Linux Distribution Spread",
+              "timeContext": {
+                "durationMs": 0
+              },
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "piechart"
+            },
+            "name": "linux-distro-pie",
+            "customWidth": "40"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let linuxLatest = Servers_DeviceInventory_v2_CL | extend Platform = tostring(coalesce(column_ifexists('Platform', ''), '')) | where Platform == 'Linux' | summarize arg_max(TimeGenerated, *) by ComputerName; linuxLatest | mv-expand Volume = Volumes | extend MountPoint = tostring(Volume.Drive), FileSystem = tostring(Volume.FileSystem), SizeGB = todouble(Volume.SizeGB), FreeGB = todouble(Volume.FreeGB), FreePercent = todouble(Volume.FreePercent) | where FreePercent < 25 | project ComputerName, MountPoint, FileSystem, SizeGB, FreeGB, FreePercent | order by FreePercent asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "Filesystems Below 25% Free",
+              "timeContext": {
+                "durationMs": 0
+              },
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "FreePercent",
+                    "formatter": 8,
+                    "formatOptions": {
+                      "palette": "redGreen",
+                      "min": 0,
+                      "max": 50
+                    }
+                  }
+                ],
+                "filter": true,
+                "sortBy": [
+                  {
+                    "itemKey": "FreePercent",
+                    "sortOrder": 1
+                  }
+                ]
+              },
+              "titleOptions": {
+                "icon": "3"
+              }
+            },
+            "name": "linux-volumes",
+            "customWidth": "60"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "let linuxLatest = Servers_DeviceInventory_v2_CL | extend Platform = tostring(coalesce(column_ifexists('Platform', ''), '')) | where Platform == 'Linux' | summarize arg_max(TimeGenerated, *) by ComputerName; linuxLatest | project ComputerName, Distribution = tostring(OSName), Kernel = tostring(column_ifexists('KernelVersion', '')), Family = tostring(column_ifexists('DistroFamily', '')), Manufacturer, Model, CPUCores, MemoryGB = round(todouble(Memory) / 1073741824.0, 1), UptimeDays = toint(ComputerUpTime), PendingReboot = tostring(PendingReboot), LastPatched = tostring(LastUpdateInstall), Support = tostring(OSSupportStatus), LastReport = TimeGenerated | order by ComputerName asc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "Linux Server Inventory",
+              "timeContext": {
+                "durationMs": 0
+              },
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "gridSettings": {
+                "filter": true,
+                "rowLimit": 5000
+              }
+            },
+            "name": "linux-inventory-grid"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "Servers_PlatformSecurityInventory_v2_CL | extend Platform = tostring(coalesce(column_ifexists('Platform', ''), '')) | where Platform == 'Linux' | summarize arg_max(TimeGenerated, *) by ComputerName | project ComputerName, SecureBoot, SELinux = tostring(column_ifexists('SELinuxMode', '')), AppArmor = tostring(column_ifexists('AppArmorStatus', '')), Firewall = strcat(tostring(column_ifexists('FirewallState', '')), ' (', tostring(column_ifexists('FirewallBackend', '')), ')'), SSHRootLogin = tostring(column_ifexists('SSHRootLogin', '')), SSHPasswordAuth = tostring(column_ifexists('SSHPasswordAuthentication', '')), PendingSecurityUpdates = toint(column_ifexists('PendingSecurityUpdates', 0)), LivePatching = tostring(column_ifexists('LiveKernelPatching', '')), EncryptedVolumes = array_length(todynamic(BitLockerVolumes)), Kernel = tostring(column_ifexists('KernelVersion', '')) | order by PendingSecurityUpdates desc\n\n// Demo-mode redaction. Appended last so it rewrites the displayed columns\n// without touching the logic above. Stable hash, so one subject keeps the\n// same pseudonym on every panel and tab.\n| extend\n    ComputerName = iff('{Redact}' == 'on' and isnotempty(ComputerName) and ComputerName !startswith '(', strcat('DEV-', toupper(substring(hash_sha256(ComputerName), 0, 6))), ComputerName)",
+              "size": 0,
+              "title": "Linux Security Posture",
+              "timeContext": {
+                "durationMs": 0
+              },
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "gridSettings": {
+                "filter": true,
+                "rowLimit": 5000
+              }
+            },
+            "name": "linux-security-grid"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "SelectedTab",
+        "comparison": "isEqualTo",
+        "value": "linux"
+      },
+      "name": "group-linux"
+    }
+  ],
+  "fallbackResourceIds": [
+    "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-your-monitoring/providers/Microsoft.OperationalInsights/workspaces/your-log-analytics-workspace"
+  ],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

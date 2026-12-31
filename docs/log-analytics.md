@@ -3,6 +3,8 @@
 A good query is worth keeping somewhere better than a browser tab. This is how queries, alert rules and workbooks are kept as
 code. The first ones are still planned.
 
+Looking for device data to query? [Enhanced Inventory](enhanced-inventory.md) fills the tables, and brings three workbooks.
+
 ## Queries
 
 There's one query per `.kql` file in `log-analytics/queries/`. It starts with a comment that says what it answers, which

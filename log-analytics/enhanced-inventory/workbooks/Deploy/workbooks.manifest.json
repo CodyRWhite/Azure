@@ -1,0 +1,26 @@
+{
+  "_comment": "CONFIGURATION: set subscriptionId, defaultSourceId (workspace resource ID), and guid and resourceGroup of each workbook. Maps each workbook (<folder>/workbook.json) to the Azure Monitor workbook resource it publishes to, so Deploy-Workbooks.ps1 updates that resource instead of creating another. 'guid' is the Microsoft.Insights/workbooks resource name: use the name of the workbook that the Deploy to Azure button created, or a fresh GUID ([guid]::NewGuid()) for a new one, and keep it. 'displayName' is what the gallery shows. An entry may set its own sourceId or category.",
+  "subscriptionId": "00000000-0000-0000-0000-000000000002",
+  "defaultSourceId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-your-monitoring/providers/Microsoft.OperationalInsights/workspaces/your-log-analytics-workspace",
+  "defaultCategory": "workbook",
+  "workbooks": [
+    {
+      "folder": "device-inventory",
+      "guid": "00000000-0000-0000-0000-000000000101",
+      "resourceGroup": "rg-your-monitoring",
+      "displayName": "Device Inventory Dashboard"
+    },
+    {
+      "folder": "software-inventory",
+      "guid": "00000000-0000-0000-0000-000000000102",
+      "resourceGroup": "rg-your-monitoring",
+      "displayName": "Software Inventory Dashboard"
+    },
+    {
+      "folder": "device-reporting-coverage",
+      "guid": "00000000-0000-0000-0000-000000000103",
+      "resourceGroup": "rg-your-monitoring",
+      "displayName": "Device Reporting & Coverage"
+    }
+  ]
+}
