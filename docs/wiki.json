@@ -54,5 +54,6 @@
       "icon": "docs/images/wiki/working-safely.svg",
       "summary": "What never gets committed, the checks, and how changes get in."
     }
-  ]
+  ],
+  "footer_note": "{name} is an independent project and is not affiliated with Microsoft."
 }
