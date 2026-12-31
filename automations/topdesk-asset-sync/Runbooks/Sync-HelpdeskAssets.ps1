@@ -1740,6 +1740,9 @@ foreach ($item in $syncSet) {
     if (-not $outcome.Ok -and $outcome.Action -ne "conflict") {
         $counters.failed++
         $failures.Add("$($item.AssetId) [$($item.DeviceName)]: $($outcome.Detail)")
+        # A refused or timed-out write says nothing about the device: it was seen in this run, so the
+        # archive pass must not treat its asset as absent.
+        $syncedIds[$item.AssetId] = $item.TemplateId
         continue
     }
     if ($outcome.Action -eq "conflict") {
