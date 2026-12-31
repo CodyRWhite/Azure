@@ -976,7 +976,7 @@ Write-Output "Indexed $($assetIndex.Count) asset(s)."
 #   5. Arc          detectedProperties.serialNumber - reports VMware guests in TopDesk's exact
 #                   "VMware-aa bb cc ..." format and physical machines as their hardware serial.
 #
-# Key rule, matching the assets already in TopDesk: virtual machines key on SMBIOS UUID, physical
+# Key rule: virtual machines key on SMBIOS UUID, physical
 # machines on hardware serial.
 
 function ConvertTo-AssetKey {
@@ -1239,7 +1239,7 @@ $serverTable
         $serverDevices[$id] = $Data
     }
 
-    # TopDesk's existing VMware assets use Arc's "VMware-aa bb ..." string. vCenter returns the same
+    # Arc reports a VMware UUID as a "VMware-aa bb ..." string. vCenter returns the same
     # value as a bare GUID, so where Arc also sees the machine take Arc's spelling and keep newly
     # created assets consistent with the ones already there.
     $arcSerialByKey = @{}
@@ -1341,7 +1341,7 @@ $serverTable
     function ConvertTo-MemoryGbText {
         # Whole GB, except below 1 GB: a 512 MB guest is 0.5 GB, and rounding that to a whole number
         # gives "0" (banker's rounding), which Get-Attribute discards as a placeholder - the memory
-        # field would then be blank for every 512 MB appliance VM. Keep two decimals there instead.
+        # field would then be blank for every 512 MB VM. Keep two decimals there instead.
         param([double] $Gb)
         if ($Gb -le 0) { return "" }
         if ($Gb -lt 1) { return ([math]::Round($Gb, 2)).ToString([cultureinfo]::InvariantCulture) }
@@ -1391,7 +1391,7 @@ $serverTable
     }
 
     # --- site resolution -----------------------------------------------------------------------
-    # "Site Purchased" is a suggestField: it takes the unid of an asset on its own site template,
+    # The site field is a suggestField: it takes the unid of an asset on its own site template,
     # not text. That template id is read from the field definition rather than hard-coded, so
     # editing the site list in TopDesk cannot silently break the mapping.
     $siteIdByName = @{}
@@ -1411,7 +1411,7 @@ $serverTable
         }
     }
     catch {
-        Write-Warning "Could not read the site option list ($($_.Exception.Message)); Site Purchased will be left unset."
+        Write-Warning "Could not read the site option list ($($_.Exception.Message)); the site field will be left unset."
     }
     Write-Output ("  Site options resolved: {0}" -f $siteIdByName.Count)
 
@@ -1442,7 +1442,7 @@ $serverTable
 
     function Resolve-SiteId {
         param([string] $HostName, [string] $TagCity, [string] $TagDatacenter, [string] $Source)
-        # An Azure VM has no purchase site - it belongs to a cloud. Give it the configured site
+        # An Azure VM has no site of its own - it belongs to a cloud. Give it the configured site
         # option (sites.azureVmSite), when one is set and TopDesk has it.
         if ($Source -eq 'AzureVM' -and $azureVmSiteName -and $siteIdByName.ContainsKey($azureVmSiteName)) {
             return $siteIdByName[$azureVmSiteName]
@@ -1556,7 +1556,7 @@ $serverTable
             "processor-architecture"   = Get-Attribute @($inventory.SystemArchitecture, $arcData.architecture)
             "tpm-version"              = Get-Attribute @($arcData.tpmVersion)
             # vCenter supplies an IP for guests that run no agent at all, which is the only way
-            # the Linux estate gets one.
+            # Linux guests get one.
             "mac-address"   = Get-Attribute @($primaryAdapter.MacAddress, $arcData.macAddress, $nicData.macAddress, $vsData.macAddress)
             "ip-address"    = Get-Attribute @($primaryAdapter.NetIPv4Adress, $arcData.ipAddress, $vcData.IpAddress, $nicData.ipAddress)
         }
