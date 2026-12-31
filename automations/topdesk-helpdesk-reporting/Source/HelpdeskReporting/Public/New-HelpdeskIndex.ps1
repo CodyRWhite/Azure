@@ -57,7 +57,7 @@ $exclusionItems
         <li><strong>SLA is measured on completion, not closure.</strong> A finished ticket can wait days to be closed, and counting on closure would inflate breach counts.</li>
         <li><strong>Hold time does not count.</strong> TOPdesk moves the target date while a ticket is on hold, so time waiting on the user is never counted against the Helpdesk.</li>
         <li><strong>Timings are medians.</strong> A handful of long-running tickets drags an average into uselessness.</li>
-        <li><strong>Walk-up channels cannot be timed.</strong> In person, chat and telephone tickets are written up after the work, so their response predates the ticket.</li>
+        <li><strong>Some channels cannot be timed.</strong> Where a ticket is written up after the work, its response predates the ticket. A report marks a channel not timeable when fewer than half of its tickets have a first response recorded at or after the time the ticket was created.</li>
       </ul>
     </div>
   </section>

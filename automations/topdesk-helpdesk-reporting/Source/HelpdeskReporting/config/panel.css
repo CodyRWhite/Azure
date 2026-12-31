@@ -59,6 +59,7 @@
     display: flex; flex-direction: column; gap: 10px;
     padding-block: 44px 26px; border-bottom: 2px solid var(--accent);
   }
+  header.masthead a { color: var(--accent); }
   .lede { font-size: 1.06rem; color: var(--ink-soft); }
 
   .kpis {
@@ -115,8 +116,13 @@
   .bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
   .bar .col { width: 100%; background: var(--accent); border-radius: 1px 1px 0 0; min-height: 2px; }
   .bar.weekend .col { background: var(--rule-strong); }
+  .bar.zero .col { min-height: 0; }
   .axis { display: flex; gap: 3px; margin-top: 7px; border-top: 1px solid var(--rule); padding-top: 6px; }
-  .axis span { flex: 1; text-align: center; font-size: 0.6rem; color: var(--ink-faint); font-family: var(--font-mono); }
+  .axis span { flex: 1; min-width: 0; overflow-wrap: anywhere; text-align: center; line-height: 1.3; font-size: 0.6rem; color: var(--ink-faint); font-family: var(--font-mono); }
+  /* A month has 31 days. On a phone they fit because a two-digit day stacks in its narrow slot. */
+  @media (max-width: 600px) {
+    .bars, .axis { gap: 1px; }
+  }
   .legend { margin-top: 10px; font-size: 0.78rem; color: var(--ink-faint); }
 
   .asks { display: flex; flex-direction: column; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }

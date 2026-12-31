@@ -216,6 +216,7 @@ $script:EmbeddedStyles['panel.css'] = @'
     display: flex; flex-direction: column; gap: 10px;
     padding-block: 44px 26px; border-bottom: 2px solid var(--accent);
   }
+  header.masthead a { color: var(--accent); }
   .lede { font-size: 1.06rem; color: var(--ink-soft); }
 
   .kpis {
@@ -272,8 +273,13 @@ $script:EmbeddedStyles['panel.css'] = @'
   .bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
   .bar .col { width: 100%; background: var(--accent); border-radius: 1px 1px 0 0; min-height: 2px; }
   .bar.weekend .col { background: var(--rule-strong); }
+  .bar.zero .col { min-height: 0; }
   .axis { display: flex; gap: 3px; margin-top: 7px; border-top: 1px solid var(--rule); padding-top: 6px; }
-  .axis span { flex: 1; text-align: center; font-size: 0.6rem; color: var(--ink-faint); font-family: var(--font-mono); }
+  .axis span { flex: 1; min-width: 0; overflow-wrap: anywhere; text-align: center; line-height: 1.3; font-size: 0.6rem; color: var(--ink-faint); font-family: var(--font-mono); }
+  /* A month has 31 days. On a phone they fit because a two-digit day stacks in its narrow slot. */
+  @media (max-width: 600px) {
+    .bars, .axis { gap: 1px; }
+  }
   .legend { margin-top: 10px; font-size: 0.78rem; color: var(--ink-faint); }
 
   .asks { display: flex; flex-direction: column; gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
@@ -2413,7 +2419,7 @@ $exclusionItems
         <li><strong>SLA is measured on completion, not closure.</strong> A finished ticket can wait days to be closed, and counting on closure would inflate breach counts.</li>
         <li><strong>Hold time does not count.</strong> TOPdesk moves the target date while a ticket is on hold, so time waiting on the user is never counted against the Helpdesk.</li>
         <li><strong>Timings are medians.</strong> A handful of long-running tickets drags an average into uselessness.</li>
-        <li><strong>Walk-up channels cannot be timed.</strong> In person, chat and telephone tickets are written up after the work, so their response predates the ticket.</li>
+        <li><strong>Some channels cannot be timed.</strong> Where a ticket is written up after the work, its response predates the ticket. A report marks a channel not timeable when fewer than half of its tickets have a first response recorded at or after the time the ticket was created.</li>
       </ul>
     </div>
   </section>
@@ -2628,18 +2634,27 @@ $perDay      = "{0:N1}" -f ($period.Count / [Math]::Max(1, $workingDays))
 
 # ---------- volume -----------------------------------------------------------------------------
 $daily = ($End - $Start).TotalDays -le 45
-$buckets = if ($daily) {
-    $period | Group-Object { $_.Created.ToString("yyyy-MM-dd") } | Sort-Object Name | ForEach-Object {
-        [pscustomobject]@{ Label = ([datetime]$_.Name).Day; Count = $_.Count; Weekend = ([int]([datetime]$_.Name).DayOfWeek -in 0, 6) } }
-} else {
-    $period | Group-Object { $_.Created.ToString("yyyy-MM") } | Sort-Object Name | ForEach-Object {
-        [pscustomobject]@{ Label = ([datetime]($_.Name + "-01")).ToString("MMM"); Count = $_.Count; Weekend = $false } }
+# One bar for every day or month from Start up to End, also those without a ticket, so the axis has no
+# gaps. End is exclusive and is today for a period in progress, so no bar stands for the future.
+$counts = @{}
+$keyFormat = if ($daily) { "yyyy-MM-dd" } else { "yyyy-MM" }
+foreach ($ticket in $period) { $key = $ticket.Created.ToString($keyFormat); $counts[$key] = 1 + [int]$counts[$key] }
+$cursor = if ($daily) { $Start.Date } else { [datetime]::new($Start.Year, $Start.Month, 1) }
+$buckets = while ($cursor -lt $End) {
+    [pscustomobject]@{
+        Label   = if ($daily) { $cursor.Day } else { $cursor.ToString("MMM") }
+        Count   = [int]$counts[$cursor.ToString($keyFormat)]
+        Weekend = ($daily -and [int]$cursor.DayOfWeek -in 0, 6)
+    }
+    $cursor = if ($daily) { $cursor.AddDays(1) } else { $cursor.AddMonths(1) }
 }
 $peak = ($buckets | Measure-Object Count -Maximum).Maximum
 $barHtml = ($buckets | ForEach-Object {
     $height = [int](100 * $_.Count / $peak)
     $class = if ($_.Weekend) { "bar weekend" } else { "bar" }
-    '<div class="' + $class + '"><div class="col" style="height:' + $height + '%" title="' + $_.Label + ': ' + $_.Count + '"></div></div>'
+    if (-not $_.Count) { $class += " zero" }
+    # The tooltip is on the full-height slot: a short or missing column is too small to point at.
+    '<div class="' + $class + '" title="' + $_.Label + ': ' + $_.Count + '"><div class="col" style="height:' + $height + '%"></div></div>'
 }) -join ""
 $axisHtml = ($buckets | ForEach-Object { "<span>$($_.Label)</span>" }) -join ""
 $volumeNote = if ($daily) { "Peak $peak in a day, grey bars are weekends." } else { "Peak $peak in a month." }
@@ -2745,7 +2760,7 @@ function Get-CategoryMatrix {
     param($Set)
     $topCategories = @($Set | Group-Object Category | Sort-Object Count -Descending | Select-Object -First 7 | ForEach-Object { $_.Name })
     $header = '          <tr><th>Operator</th>'
-    foreach ($category in $topCategories) { $header += '<th class="num">' + (Esc (Or-Default $category "None")) + '</th>' }
+    foreach ($category in $topCategories) { $header += '<th class="num">' + (Esc (Or-Default $category "Not categorised")) + '</th>' }
     $header += '<th class="num">Other</th><th class="num">Total</th></tr>'
     $body = foreach ($group in ($Set | Group-Object Operator | Sort-Object Count -Descending)) {
         $line = '          <tr><td>' + (Show-Operator $group.Name) + '</td>'
@@ -2766,7 +2781,7 @@ function Get-SubcategoryRows {
     foreach ($group in ($Set | Group-Object Operator | Sort-Object Count -Descending)) {
         if ($group.Count -lt 20) { continue }
         # As a list: the Count of a single group is its tickets, which would stretch the name cell too far.
-        $top = @($group.Group | Group-Object { "{0} / {1}" -f (Or-Default $_.Category "None"), (Or-Default $_.Subcategory "None") } |
+        $top = @($group.Group | Group-Object { "{0} / {1}" -f (Or-Default $_.Category "Not categorised"), (Or-Default $_.Subcategory "Not recorded") } |
             Sort-Object Count -Descending | Select-Object -First 5)
         $first = $true
         foreach ($item in $top) {
@@ -2794,8 +2809,10 @@ $requestorRows = foreach ($group in ($requestorBasis | Group-Object Caller | Sor
     $rank++
     $requestor = if ($showNames) { Esc $group.Name } else { "Requester $rank" }
     $branch = ($group.Group | Group-Object Branch | Sort-Object Count -Descending | Select-Object -First 1).Name
-    $top = ($group.Group | Group-Object Subcategory | Sort-Object Count -Descending | Select-Object -First 1)
-    '          <tr><td class="num">' + $rank + '</td><td>' + $requestor + '</td><td>' + (Esc (Or-Default $branch "-")) + '</td><td class="num">' + $group.Count + '</td><td class="num">' + (Show-Pct ($group.Count / $requestorBasis.Count)) + '</td><td>' + (Esc (Or-Default $top.Name "-")) + ' &middot; ' + $top.Count + '</td></tr>'
+    # A ticket without a subcategory counts under its category.
+    $top = ($group.Group | Group-Object { Or-Default $_.Subcategory (Or-Default $_.Category "Not categorised") } |
+        Sort-Object Count -Descending | Select-Object -First 1)
+    '          <tr><td class="num">' + $rank + '</td><td>' + $requestor + '</td><td>' + (Esc (Or-Default $branch "-")) + '</td><td class="num">' + $group.Count + '</td><td class="num">' + (Show-Pct ($group.Count / $requestorBasis.Count)) + '</td><td>' + (Esc $top.Name) + ' &middot; ' + $top.Count + '</td></tr>'
 }
 
 $noCategory   = @($period | Where-Object { -not $_.Category }).Count
@@ -2977,7 +2994,7 @@ $channelHtml
         </tbody>
       </table>
     </div>
-    <p class="legend">Walk-up channels are marked not timeable: the operator helps the person and writes the ticket up afterwards, so the response predates the ticket.</p>
+    <p class="legend">A channel is marked not timeable when fewer than half of its tickets have a first response recorded at or after the time the ticket was created. That is usual where the operator helps the person first and writes the ticket up afterwards: the time from ticket to completion then does not measure the work.</p>
   </section>
 
   <section>
