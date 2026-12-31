@@ -5,12 +5,16 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2F519A" alt="MIT license"></a>
 </p>
 
-One repository for Azure work. Each piece stands on its own: it has its own notes and tests, and you deploy only what you need.
+One repository for Azure work, so there's a single place to look. Each piece stands on its own: it comes with its own notes
+and tests, and you deploy only what you need.
 
 > [!NOTE]
-> The repository is new. The layout and the checks are in place, and the first automations and queries are still to come.
+> **The repository is new.** The layout and the checks are in place. The first automations and queries are planned, so the
+> folders are still empty.
 
-| Folder | What is in it |
+## What Goes Where
+
+| Folder | What it's for |
 |---|---|
 | [`automations/`](automations/README.md) | Runbooks, functions, logic apps and scheduled scripts |
 | [`log-analytics/`](log-analytics/README.md) | KQL queries, alert rules and workbooks |
@@ -18,11 +22,11 @@ One repository for Azure work. Each piece stands on its own: it has its own note
 
 ## Guides
 
-- [Getting started](docs/getting-started.md): the tools you need and how to try something safely
-- [Automations](docs/automations.md): how an automation is built, tested and deployed
-- [Log Analytics](docs/log-analytics.md): how queries, alerts and workbooks are kept
-- [Working safely](docs/working-safely.md): what never gets committed, and the checks on each change
+- **[Getting Started](docs/getting-started.md):** the tools you need, and how to try something safely
+- **[Automations](docs/automations.md):** how an automation is built, tested and deployed
+- **[Log Analytics](docs/log-analytics.md):** how queries, alert rules and workbooks are kept
+- **[Working Safely](docs/working-safely.md):** what never gets committed, and the checks on each change
 
-## Taking part
+## Taking Part
 
-[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT License](LICENSE)
