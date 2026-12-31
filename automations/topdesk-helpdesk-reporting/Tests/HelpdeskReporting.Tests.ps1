@@ -296,6 +296,31 @@ Describe "New-HelpdeskPanel" {
     }
 }
 
+Describe "Subcategory table of the panel" {
+    BeforeAll {
+        function New-OperatorPanel {
+            param([int]$Count)
+            $tickets = 1..$Count | ForEach-Object {
+                $copy = $script:SampleTickets[0].PSObject.Copy()
+                $copy.Operator = "One Operator"; $copy.Category = "Hardware"; $copy.Subcategory = "Laptop"
+                $copy
+            }
+            New-HelpdeskPanel -Tickets $tickets -Start ([datetime]"2026-05-01") -End ([datetime]"2026-06-01") -Name "May 2026"
+        }
+    }
+
+    It "spans one row for an operator with a single subcategory" {
+        $html = New-OperatorPanel -Count 25
+        $html | Should -Match 'rowspan="1"'
+        $html | Should -Not -Match 'rowspan="25"'
+        $html | Should -Not -Match "No operator has 20 tickets"
+    }
+
+    It "says so when no operator has enough tickets" {
+        New-OperatorPanel -Count 5 | Should -Match "No operator has 20 tickets or more in this period"
+    }
+}
+
 Describe "ConvertTo-HelpdeskWebPartFragment" {
     It "removes the document shell" {
         $fragment = & (Get-Module HelpdeskReporting) {

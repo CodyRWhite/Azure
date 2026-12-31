@@ -219,10 +219,10 @@ $script:EmbeddedStyles['panel.css'] = @'
   .lede { font-size: 1.06rem; color: var(--ink-soft); }
 
   .kpis {
-    display: grid; gap: 1px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    background: var(--rule); border: 1px solid var(--rule); margin-block: 26px 0;
+    display: grid; gap: 1px; grid-template-columns: repeat(auto-fit, minmax(max(140px, 30%), 1fr));
+    background: var(--surface); border: 1px solid var(--rule); margin-block: 26px 0;
   }
-  .kpi { background: var(--surface); padding: 16px 18px; display: flex; flex-direction: column; gap: 3px; }
+  .kpi { background: var(--surface); box-shadow: 0 0 0 1px var(--rule); padding: 16px 18px; display: flex; flex-direction: column; gap: 3px; }
   .kpi .n {
     font-family: var(--font-heading); font-weight: 700; font-size: 2rem;
     line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
@@ -259,6 +259,7 @@ $script:EmbeddedStyles['panel.css'] = @'
     font-family: var(--font-heading); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em;
     text-transform: uppercase; color: var(--ink-faint); background: var(--surface-alt); white-space: nowrap;
   }
+  thead th.num { text-align: right; }
   tbody tr:last-child td { border-bottom: none; }
   tbody tr.highlight td { background: var(--accent-soft); font-weight: 600; }
   td.num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; font-family: var(--font-mono); font-size: 0.84rem; }
@@ -1729,8 +1730,8 @@ img { max-width: 100%; height: auto; }
         $indexRules = @'
 
 /* Index pages: the report cards and the year cards. */
-.cards { display: grid; gap: 1px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); background: var(--rule); border: 1px solid var(--rule); }
-.card { background: var(--surface); padding: 15px 17px; display: flex; flex-direction: column; gap: 5px; text-decoration: none; color: inherit; }
+.cards { display: grid; gap: 1px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); background: var(--surface); border: 1px solid var(--rule); }
+.card { background: var(--surface); box-shadow: 0 0 0 1px var(--rule); padding: 15px 17px; display: flex; flex-direction: column; gap: 5px; text-decoration: none; color: inherit; }
 .card:hover, .card:focus-visible { background: var(--accent-soft); }
 .card-label { font-family: var(--font-heading); font-weight: 600; font-size: 1.02rem; color: var(--accent); }
 .card .note { font-size: 0.82rem; color: var(--ink-soft); margin: 0; }
@@ -1807,8 +1808,8 @@ img { max-width: 100%; height: auto; }
 
     $panel += @'
 
-  .cards { display: grid; gap: 1px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); background: var(--rule); border: 1px solid var(--rule); }
-  .card { background: var(--surface); padding: 15px 17px; display: flex; flex-direction: column; gap: 5px; text-decoration: none; color: inherit; }
+  .cards { display: grid; gap: 1px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); background: var(--surface); border: 1px solid var(--rule); }
+  .card { background: var(--surface); box-shadow: 0 0 0 1px var(--rule); padding: 15px 17px; display: flex; flex-direction: column; gap: 5px; text-decoration: none; color: inherit; }
   .card:hover, .card:focus-visible { background: var(--accent-soft); }
   .card-label { font-family: var(--font-heading); font-weight: 600; font-size: 1.02rem; color: var(--accent); }
   .card .note { font-size: 0.82rem; color: var(--ink-soft); margin: 0; }
@@ -2764,8 +2765,9 @@ function Get-SubcategoryRows {
     param($Set)
     foreach ($group in ($Set | Group-Object Operator | Sort-Object Count -Descending)) {
         if ($group.Count -lt 20) { continue }
-        $top = $group.Group | Group-Object { "{0} / {1}" -f (Or-Default $_.Category "None"), (Or-Default $_.Subcategory "None") } |
-            Sort-Object Count -Descending | Select-Object -First 5
+        # As a list: the Count of a single group is its tickets, which would stretch the name cell too far.
+        $top = @($group.Group | Group-Object { "{0} / {1}" -f (Or-Default $_.Category "None"), (Or-Default $_.Subcategory "None") } |
+            Sort-Object Count -Descending | Select-Object -First 5)
         $first = $true
         foreach ($item in $top) {
             $nameCell = if ($first) { '<td rowspan="' + $top.Count + '"><strong>' + (Show-Operator $group.Name) + '</strong><br><span class="mono">' + $group.Count + ' total</span></td>' } else { '' }
@@ -2776,8 +2778,9 @@ function Get-SubcategoryRows {
 }
 $categoryMatrix        = Get-CategoryMatrix -Set $period
 $generalCategoryMatrix  = Get-CategoryMatrix -Set $general
-$subcategoryHtml       = (Get-SubcategoryRows -Set $period) -join [Environment]::NewLine
-$generalSubcategoryHtml = (Get-SubcategoryRows -Set $general) -join [Environment]::NewLine
+$noSubcategoryRows     = '          <tr><td colspan="4">No operator has 20 tickets or more in this period.</td></tr>'
+$subcategoryHtml       = Or-Default ((Get-SubcategoryRows -Set $period) -join [Environment]::NewLine) $noSubcategoryRows
+$generalSubcategoryHtml = Or-Default ((Get-SubcategoryRows -Set $general) -join [Environment]::NewLine) $noSubcategoryRows
 $categoryHeader        = $categoryMatrix.Header
 $categoryBody          = $categoryMatrix.Body
 $generalCategoryHeader  = $generalCategoryMatrix.Header

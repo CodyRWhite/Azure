@@ -258,8 +258,9 @@ function Get-SubcategoryRows {
     param($Set)
     foreach ($group in ($Set | Group-Object Operator | Sort-Object Count -Descending)) {
         if ($group.Count -lt 20) { continue }
-        $top = $group.Group | Group-Object { "{0} / {1}" -f (Or-Default $_.Category "None"), (Or-Default $_.Subcategory "None") } |
-            Sort-Object Count -Descending | Select-Object -First 5
+        # As a list: the Count of a single group is its tickets, which would stretch the name cell too far.
+        $top = @($group.Group | Group-Object { "{0} / {1}" -f (Or-Default $_.Category "None"), (Or-Default $_.Subcategory "None") } |
+            Sort-Object Count -Descending | Select-Object -First 5)
         $first = $true
         foreach ($item in $top) {
             $nameCell = if ($first) { '<td rowspan="' + $top.Count + '"><strong>' + (Show-Operator $group.Name) + '</strong><br><span class="mono">' + $group.Count + ' total</span></td>' } else { '' }
@@ -270,8 +271,9 @@ function Get-SubcategoryRows {
 }
 $categoryMatrix        = Get-CategoryMatrix -Set $period
 $generalCategoryMatrix  = Get-CategoryMatrix -Set $general
-$subcategoryHtml       = (Get-SubcategoryRows -Set $period) -join [Environment]::NewLine
-$generalSubcategoryHtml = (Get-SubcategoryRows -Set $general) -join [Environment]::NewLine
+$noSubcategoryRows     = '          <tr><td colspan="4">No operator has 20 tickets or more in this period.</td></tr>'
+$subcategoryHtml       = Or-Default ((Get-SubcategoryRows -Set $period) -join [Environment]::NewLine) $noSubcategoryRows
+$generalSubcategoryHtml = Or-Default ((Get-SubcategoryRows -Set $general) -join [Environment]::NewLine) $noSubcategoryRows
 $categoryHeader        = $categoryMatrix.Header
 $categoryBody          = $categoryMatrix.Body
 $generalCategoryHeader  = $generalCategoryMatrix.Header

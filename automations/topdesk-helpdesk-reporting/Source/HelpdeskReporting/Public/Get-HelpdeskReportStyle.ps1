@@ -45,8 +45,8 @@ img { max-width: 100%; height: auto; }
         $indexRules = @'
 
 /* Index pages: the report cards and the year cards. */
-.cards { display: grid; gap: 1px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); background: var(--rule); border: 1px solid var(--rule); }
-.card { background: var(--surface); padding: 15px 17px; display: flex; flex-direction: column; gap: 5px; text-decoration: none; color: inherit; }
+.cards { display: grid; gap: 1px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); background: var(--surface); border: 1px solid var(--rule); }
+.card { background: var(--surface); box-shadow: 0 0 0 1px var(--rule); padding: 15px 17px; display: flex; flex-direction: column; gap: 5px; text-decoration: none; color: inherit; }
 .card:hover, .card:focus-visible { background: var(--accent-soft); }
 .card-label { font-family: var(--font-heading); font-weight: 600; font-size: 1.02rem; color: var(--accent); }
 .card .note { font-size: 0.82rem; color: var(--ink-soft); margin: 0; }
@@ -123,8 +123,8 @@ img { max-width: 100%; height: auto; }
 
     $panel += @'
 
-  .cards { display: grid; gap: 1px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); background: var(--rule); border: 1px solid var(--rule); }
-  .card { background: var(--surface); padding: 15px 17px; display: flex; flex-direction: column; gap: 5px; text-decoration: none; color: inherit; }
+  .cards { display: grid; gap: 1px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); background: var(--surface); border: 1px solid var(--rule); }
+  .card { background: var(--surface); box-shadow: 0 0 0 1px var(--rule); padding: 15px 17px; display: flex; flex-direction: column; gap: 5px; text-decoration: none; color: inherit; }
   .card:hover, .card:focus-visible { background: var(--accent-soft); }
   .card-label { font-family: var(--font-heading); font-weight: 600; font-size: 1.02rem; color: var(--accent); }
   .card .note { font-size: 0.82rem; color: var(--ink-soft); margin: 0; }
