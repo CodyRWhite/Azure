@@ -76,6 +76,49 @@ def fork(start, end, top, middle, bottom):
             f"Q{end} {middle} {end} {middle + 8}V{bottom}")
 
 
+def overview(colours, phone):
+    words = ("The three tools, what feeds them and where the result goes",
+             "Enhanced Inventory collects details from your devices and servers and writes them to Log Analytics. The "
+             "TOPdesk Asset Sync reads Log Analytics, Intune and Azure, and keeps the assets in TOPdesk up to date. "
+             "TOPdesk Helpdesk Reporting reads TOPdesk tickets and publishes report pages to SharePoint.")
+    if phone:
+        d = Drawing(colours, 360, 732, *words)
+        d.box(12, 16, 162, 64, "Your devices", ["and servers"], size=14)
+        d.arrow("M93 80V104")
+        d.box(12, 106, 162, 64, "Enhanced Inventory", ["collects details"], "green", 14)
+        d.arrow("M93 170V194", "green")
+        d.box(12, 196, 162, 72, "Log Analytics", ["hardware details"], size=14)
+        d.box(186, 196, 162, 72, "Intune and Azure", ["devices and servers"], size=14)
+        d.arrow(fork(93, 130, 268, 290, 312))
+        d.arrow(fork(267, 230, 268, 290, 312))
+        d.box(12, 314, 336, 64, "TOPdesk Asset Sync", ["creates, updates and archives"], "green")
+        d.arrow("M180 378V402", "green")
+        d.box(12, 404, 336, 56, "TOPdesk", ["assets"])
+        d.box(12, 488, 336, 56, "TOPdesk", ["tickets"])
+        d.arrow("M180 544V568")
+        d.box(12, 570, 336, 64, "TOPdesk Helpdesk Reporting", ["adds up each period"], "green")
+        d.arrow("M180 634V658", "green")
+        d.box(12, 660, 336, 56, "SharePoint", ["report pages"])
+        return d
+    d = Drawing(colours, 800, 392, *words)
+    for x, name in ((134, "Comes From"), (400, "The Tool"), (666, "Goes To")):
+        d.text(x, 30, name, 13, "soft", 700)
+    rows = ((46, ("Devices and servers", ["Windows and Linux"]), ("Enhanced Inventory", ["collects details"]),
+             ("Log Analytics", ["tables and workbooks"])),
+            (190, ("Intune and Azure", ["devices and servers"]), ("TOPdesk Asset Sync", ["creates, updates and archives"]),
+             ("TOPdesk", ["assets"])),
+            (296, ("TOPdesk", ["tickets"]), ("TOPdesk Helpdesk Reporting", ["adds up each period"]),
+             ("SharePoint", ["report pages"])))
+    for y, source, tool, result in rows:
+        d.box(24, y, 220, 72, *source)
+        d.arrow(f"M244 {y + 36}H286")
+        d.box(288, y, 224, 72, *tool, "green", 14)
+        d.arrow(f"M512 {y + 36}H554", "green")
+        d.box(556, y, 220, 72, *result)
+    d.arrow(fork(666, 400, 118, 154, 188))
+    return d
+
+
 def inventory_flow(colours, phone):
     words = ("How the inventory gets to Log Analytics",
              "Workstations and servers send their inventory to a Function App once a day. It refuses devices that it "
@@ -277,7 +320,7 @@ def report_calendar(colours, phone):
     return d
 
 
-DRAWINGS = {"inventory-flow": inventory_flow, "inventory-checks": inventory_checks, "sync-flow": sync_flow,
+DRAWINGS = {"overview": overview, "inventory-flow": inventory_flow, "inventory-checks": inventory_checks, "sync-flow": sync_flow,
             "sync-stages": sync_stages, "report-calendar": report_calendar}
 
 

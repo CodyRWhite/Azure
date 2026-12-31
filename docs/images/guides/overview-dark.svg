@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="392" viewBox="0 0 800 392" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title id="t">The three tools, what feeds them and where the result goes</title>
+<desc id="d">Enhanced Inventory collects details from your devices and servers and writes them to Log Analytics. The TOPdesk Asset Sync reads Log Analytics, Intune and Azure, and keeps the assets in TOPdesk up to date. TOPdesk Helpdesk Reporting reads TOPdesk tickets and publishes report pages to SharePoint.</desc>
+<defs><marker id="line" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6A8CDF"/></marker><marker id="green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#48BB78"/></marker><marker id="red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FC8181"/></marker><marker id="amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F6AD55"/></marker></defs>
+<rect width="800" height="392" rx="14" fill="#1B242F"/>
+<text x="134" y="30" font-size="13" fill="#B5B1B3" font-weight="700" text-anchor="middle">Comes From</text>
+<text x="400" y="30" font-size="13" fill="#B5B1B3" font-weight="700" text-anchor="middle">The Tool</text>
+<text x="666" y="30" font-size="13" fill="#B5B1B3" font-weight="700" text-anchor="middle">Goes To</text>
+<rect x="24" y="46" width="220" height="72" rx="9" fill="#212D3F" stroke="#6A8CDF" stroke-width="1.5"/>
+<text x="134.0" y="79.5" font-size="15" fill="#F1EDED" font-weight="700" text-anchor="middle">Devices and servers</text>
+<text x="134.0" y="98.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">Windows and Linux</text>
+<path d="M244 82H286" fill="none" stroke="#6A8CDF" stroke-width="2" marker-end="url(#line)"/>
+<rect x="288" y="46" width="224" height="72" rx="9" fill="#212D3F" stroke="#48BB78" stroke-width="1.5"/>
+<text x="400.0" y="79.0" font-size="14" fill="#F1EDED" font-weight="700" text-anchor="middle">Enhanced Inventory</text>
+<text x="400.0" y="98.0" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">collects details</text>
+<path d="M512 82H554" fill="none" stroke="#48BB78" stroke-width="2" marker-end="url(#green)"/>
+<rect x="556" y="46" width="220" height="72" rx="9" fill="#212D3F" stroke="#6A8CDF" stroke-width="1.5"/>
+<text x="666.0" y="79.5" font-size="15" fill="#F1EDED" font-weight="700" text-anchor="middle">Log Analytics</text>
+<text x="666.0" y="98.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">tables and workbooks</text>
+<rect x="24" y="190" width="220" height="72" rx="9" fill="#212D3F" stroke="#6A8CDF" stroke-width="1.5"/>
+<text x="134.0" y="223.5" font-size="15" fill="#F1EDED" font-weight="700" text-anchor="middle">Intune and Azure</text>
+<text x="134.0" y="242.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">devices and servers</text>
+<path d="M244 226H286" fill="none" stroke="#6A8CDF" stroke-width="2" marker-end="url(#line)"/>
+<rect x="288" y="190" width="224" height="72" rx="9" fill="#212D3F" stroke="#48BB78" stroke-width="1.5"/>
+<text x="400.0" y="223.0" font-size="14" fill="#F1EDED" font-weight="700" text-anchor="middle">TOPdesk Asset Sync</text>
+<text x="400.0" y="242.0" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">creates, updates and archives</text>
+<path d="M512 226H554" fill="none" stroke="#48BB78" stroke-width="2" marker-end="url(#green)"/>
+<rect x="556" y="190" width="220" height="72" rx="9" fill="#212D3F" stroke="#6A8CDF" stroke-width="1.5"/>
+<text x="666.0" y="223.5" font-size="15" fill="#F1EDED" font-weight="700" text-anchor="middle">TOPdesk</text>
+<text x="666.0" y="242.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">assets</text>
+<rect x="24" y="296" width="220" height="72" rx="9" fill="#212D3F" stroke="#6A8CDF" stroke-width="1.5"/>
+<text x="134.0" y="329.5" font-size="15" fill="#F1EDED" font-weight="700" text-anchor="middle">TOPdesk</text>
+<text x="134.0" y="348.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">tickets</text>
+<path d="M244 332H286" fill="none" stroke="#6A8CDF" stroke-width="2" marker-end="url(#line)"/>
+<rect x="288" y="296" width="224" height="72" rx="9" fill="#212D3F" stroke="#48BB78" stroke-width="1.5"/>
+<text x="400.0" y="329.0" font-size="14" fill="#F1EDED" font-weight="700" text-anchor="middle">TOPdesk Helpdesk Reporting</text>
+<text x="400.0" y="348.0" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">adds up each period</text>
+<path d="M512 332H554" fill="none" stroke="#48BB78" stroke-width="2" marker-end="url(#green)"/>
+<rect x="556" y="296" width="220" height="72" rx="9" fill="#212D3F" stroke="#6A8CDF" stroke-width="1.5"/>
+<text x="666.0" y="329.5" font-size="15" fill="#F1EDED" font-weight="700" text-anchor="middle">SharePoint</text>
+<text x="666.0" y="348.5" font-size="13" fill="#B5B1B3" font-weight="400" text-anchor="middle">report pages</text>
+<path d="M666 118V146Q666 154 658 154H408Q400 154 400 162V188" fill="none" stroke="#6A8CDF" stroke-width="2" marker-end="url(#line)"/>
+</svg>

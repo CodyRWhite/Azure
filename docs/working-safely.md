@@ -18,13 +18,17 @@ These run on each pull request:
 | Check | What it looks for |
 |---|---|
 | Repository check | Files that hold secrets or state, unknown IDs, broken JSON, broken links, queries without a comment, automations without notes |
+| PowerShell tests | A test of any tool that fails, a test file that can't be read, or no tests at all |
 | Dependency review | New dependencies with known security problems |
 
-GitHub also refuses a push that holds a known kind of secret. You can run the first check yourself:
+GitHub also refuses a push that holds a known kind of secret. You can run the first two checks yourself:
 
 ```sh
 python3 tools/check_repository.py
+pwsh tools/run_powershell_tests.ps1
 ```
+
+The second one needs PowerShell 7 and Pester 5. The tests run against stand-ins, with made-up data.
 
 ## IDs That Are Allowed
 
@@ -36,5 +40,5 @@ Some IDs are public and the same for everybody, such as those of the built-in Az
 Every change comes by pull request, and it's merged when the checks pass. Dependabot proposes updates to the GitHub Actions
 used here once a week.
 
-**Planned:** GitHub will enforce this. The rules are ready in `.github/rulesets/`, but they aren't switched on yet. Once they
-are, nobody can push straight to `main`, rewrite it or delete it, and version tags can't be moved or deleted.
+**GitHub enforces this.** Nobody can push straight to `main`, rewrite it or delete it, and version tags can't be moved or
+deleted. The rules are kept in `.github/rulesets/`.

@@ -2,7 +2,7 @@
   "name": "Azure",
   "tagline": "Automations and Log Analytics, kept as code in one place.",
   "introduction": "{name} is one repository for Azure work, so there's a single place to look. Each piece stands on its own: it comes with its own notes and tests, and you deploy only what you need.",
-  "notice": "**The repository is new.** Nothing here has been tried on a live environment yet. The first queries are planned.",
+  "notice": "**In use, with recent changes.** These tools run in a live environment. The versions published here have changes that were only tested offline, and the Deploy to Azure buttons are new. Start with the dry run or a test device. The first queries are planned.",
   "banner": "docs/images/wiki/banner.svg",
   "start": [
     {

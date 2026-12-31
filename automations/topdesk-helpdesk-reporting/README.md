@@ -213,8 +213,8 @@ To run your own version, import the built file into the Automation account, or g
 
 ## Known Limits
 
-- **This version has not been run against a live environment**, and neither has the Deploy to Azure button. The tests use
-  made-up tickets. Sign-in, the permissions and the live TOPdesk, Graph and mail calls are not covered.
+- **This version has changes that were only tested offline**, and the Deploy to Azure button is new. The tool itself runs in a
+  live environment. The tests use made-up tickets. Sign-in, the permissions and the live TOPdesk, Graph and mail calls are not covered.
 - A closed period that was skipped because it had no tickets is not tried again by itself. Run once with `ReferenceDate` set to
   a day in the month after it.
 - Days are cut in the time zone of the computer that runs the code. An Automation job uses UTC, so a preview on your computer

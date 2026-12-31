@@ -650,6 +650,8 @@ Describe "Cross-platform portability guards" {
     }
 
     It "Get-DeviceContext reports a Platform value" {
+        # On an Azure VM, such as a GitHub runner, the metadata service would answer.
+        Mock -ModuleName EnhancedInventory Invoke-RestMethod { throw "no network in the tests" }
         $context = InModuleScope EnhancedInventory { Get-DeviceContext }
         $context.Platform | Should -BeIn @("Windows", "Linux", "macOS")
     }
