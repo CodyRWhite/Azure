@@ -5,17 +5,20 @@ function Get-HPDockDetail {
 
     .DESCRIPTION
         Vendor enrichment helper invoked by Get-DockHealthInventory when an HP dock is
-        detected. Ensures HPCMSL is available (Initialize-HPCMSL) and calls the HP dock
-        engine Get-HPDockUpdateDetails (check-only, no firmware update) to resolve the
-        installed firmware, the latest available firmware/Softpaq, and whether an update
-        is required.
+        detected. With -AllowVendorDownloads it ensures HPCMSL is available
+        (Initialize-HPCMSL) and calls the HP dock engine Get-HPDockUpdateDetails (check-only,
+        no firmware update) to resolve the installed firmware, the latest available
+        firmware/Softpaq, and whether an update is required.
+
+        The engine reads the firmware version with a tool from HP's firmware package, which it
+        downloads. So without -AllowVendorDownloads there is nothing to read, also when HPCMSL
+        is installed: the firmware fields are "NA" and DetailSource says why.
 
         Returns a normalized detail object the dock collector merges into its record, or
         $null when HPCMSL is unavailable or no HP dock firmware data can be obtained.
 
-        NOTE: the HP engine may download/extract the dock Softpaq to determine the latest
-        version, so this is the heaviest of the vendor helpers; it only runs when an HP
-        dock is actually attached.
+    .PARAMETER AllowVendorDownloads
+        Allow the HPCMSL installation and the download of the firmware package.
 
     .OUTPUTS
         PSCustomObject { ProductName, FirmwareVersion, LatestFirmware, UpdateAvailable,
@@ -26,14 +29,30 @@ function Get-HPDockDetail {
         Engine   : Get-HPDockUpdateDetails (Gary Blok / Dan Felman, HP Inc.).
     #>
     [CmdletBinding()]
-    param ()
+    param (
+        [Parameter()]
+        [switch]
+        $AllowVendorDownloads
+    )
 
-    if (-not (Initialize-HPCMSL)) {
+    if (-not $AllowVendorDownloads) {
+        Set-CollectorNote -Message "HP dock firmware was not checked: vendor downloads are not allowed (-AllowVendorDownloads)." -Component "Get-HPDockDetail"
+        return [pscustomobject]@{
+            ProductName     = ""      # the collector then keeps the Plug and Play name
+            FirmwareVersion = "NA"
+            LatestFirmware  = "NA"
+            UpdateAvailable = "NA"
+            FirmwarePackage = "NA"
+            DetailSource    = "HP firmware check: vendor downloads not allowed"
+        }
+    }
+
+    if (-not (Initialize-HPCMSL -AllowVendorDownloads)) {
         Write-Log -Message "HPCMSL unavailable; cannot enrich HP dock firmware." -Severity Warning -Component "Get-HPDockDetail"
         return $null
     }
 
-    $dockUpdateDetails = Get-HPDockUpdateDetails -ErrorAction SilentlyContinue
+    $dockUpdateDetails = Get-HPDockUpdateDetails -AllowVendorDownloads -ErrorAction SilentlyContinue
     if (-not $dockUpdateDetails) {
         return $null
     }

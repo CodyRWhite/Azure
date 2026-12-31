@@ -102,6 +102,7 @@ Get-SystemConfigInventory @identity -ComputerName "test" | ConvertTo-Json -Depth
 | `-CollectServicesInventory` | Services |
 | `-CollectSystemConfigInventory` | Printers, startup items, scheduled tasks, local groups, names of environment variables |
 | `-IncludeEnvironmentValues` | Also sends the values of environment variables. Off by default, because values can hold passwords and keys |
+| `-AllowVendorDownloads` | Lets the Dell and HP dock collectors install a vendor module and download HP's firmware package. Off by default, also with `-CollectAll`. See [below](#changes-the-module-makes-on-a-device) |
 | `-CollectPlatformSecurityInventory` | Security posture |
 | `-CollectBIOSSettingInventory` | BIOS settings (physical HP, Dell, Lenovo and Surface clients) |
 | `-CollectBatteryHealthInventory` | Battery health |
@@ -131,7 +132,7 @@ review; it is a guide, not a legal assessment.
 | `Get-BIOSSettingInventory` (`BIOSSettingInventory`) | A common set of BIOS settings plus the full vendor list. Not on servers, VMs or Linux | Free-text BIOS fields such as asset or ownership tags. Whether an administrator password is set, not the password |
 | `Get-BatteryHealthInventory` (`BatteryHealthInventory`) | Capacity, wear, cycle count, chemistry. Not on Linux | Battery serial number |
 | `Get-DockHealthInventory` (`DockHealthInventory`) | Dock model, driver and firmware version, update state. Not on Linux | Device IDs of the dock |
-| Built by `Start-EnhancedInventory` (`CollectionMetadata`), always sent | Agent version, run time, result and duration of each collector | Name of the account that ran the agent (normally SYSTEM or root) |
+| Built by `Start-EnhancedInventory` (`CollectionMetadata`), always sent | Agent version, run time, and for each collector the result, the duration and a note when it left something out | Name of the account that ran the agent (normally SYSTEM or root) |
 
 Every record also carries the computer name, the Intune or Arc device name and ID, and the Entra
 device ID, so all rows can be linked to a device and, through the user fields, to a person. The
@@ -152,12 +153,23 @@ its DCR column.
 | Administrator / SYSTEM, or root | Full data. Without it, TPM, BitLocker, BIOS, SSH and all-user application data is missing or `Unknown` |
 | HTTPS access to the Function App | Upload |
 | `azcmagent` (Azure Arc agent) | Identity of servers that are not Azure VMs |
-| Internet access to the PowerShell Gallery and HP's download site | Only for Dell clients (BIOS settings) and attached HP docks |
+| Internet access to the PowerShell Gallery and HP's download site | Only with `-AllowVendorDownloads`, for Dell clients (BIOS settings) and attached HP docks |
 | `smartmontools`, `mokutil`, `cryptsetup` (optional) | Linux disk health, Secure Boot and encryption details |
 
 ### Changes the Module Makes on a Device
 
-Most collectors only read. These do more, so test them before a broad deployment:
+By default the module installs nothing, downloads nothing from a vendor and doesn't contact the PowerShell Gallery. That costs some
+data:
+
+| Device | Without `-AllowVendorDownloads` | Where it says so |
+|---|---|---|
+| Dell | No `BIOSSettingInventory` row, unless `DellBIOSProvider` is already installed. It's then used as it is, without an update | `NoData` with a note |
+| HP with an HP dock | The dock's name and driver version, but `NA` for its firmware, the latest firmware and the update state. That also goes for a device with `HPCMSL`, because the version is read with a tool from HP's firmware package | `DetailSource` of the dock, and a note |
+| HP without a dock, Lenovo, Surface | Nothing is missing | |
+
+The notes are in the log, and in the `Note` field of `CollectorResults` in the `CollectionMetadata` table.
+
+With `-AllowVendorDownloads`, these collectors do more than read, so test them before a broad deployment:
 
 - **Dell (BIOS collector)** installs or updates the `DellBIOSProvider` module from the PowerShell Gallery.
 - **HP dock attached (dock collector)** installs or updates the `HPCMSL` module, downloads the dock
@@ -168,10 +180,13 @@ Most collectors only read. These do more, so test them before a broad deployment
   package is run only if it has a valid signature from HP Inc. The script also has built-in download
   addresses, for when `HPCMSL` cannot supply a current one. HP removes old packages from time to time; a dock
   then reports nothing until the address in `Get-HPDockUpdateDetails.ps1` is changed.
-- Both installs also install the NuGet provider if it is missing and set the PowerShell Gallery
-  (`PSGallery`) to **Trusted** on the device.
+- Both installs also install the NuGet provider if it is missing. The trust setting of the PowerShell Gallery
+  (`PSGallery`) stays as it is.
+
+The switch makes no difference to this one:
+
 - **Dell dock attached (dock collector)** runs a Dell Command | Update scan (at most two minutes) if
-  that tool is installed.
+  that tool is installed. Dell's tool may fetch its own list of updates for that.
 
 ---
 

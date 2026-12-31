@@ -23,6 +23,9 @@ $AzureFunctionURL = "https://your-function-app.azurewebsites.net/api/EndpointLog
 # Address and SHA-256 value of the module package, as shown by New-ModulePackage.ps1
 $ModulePackageUrl    = "https://yourstorageaccount.blob.core.windows.net/packages/EnhancedInventory-<version>.zip"
 $ModulePackageSha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+# $true lets the agent install vendor modules from the PowerShell Gallery (Dell BIOS settings, HP docks) and
+# download HP's dock firmware package on every run, to read versions. $false: nothing is installed or downloaded.
+$AllowVendorDownloads = $false
 #endregion CONFIGURATION
 
 function Get-UnconfiguredSetting {
@@ -239,7 +242,7 @@ try {
 
 	# Collect and upload. Start-EnhancedInventory returns the function's per-log
 	# response string (e.g. "... OK: _DeviceInventory 204:... OK: _AppInventory ...").
-	$result = (Start-EnhancedInventory -Uri $AzureFunctionURL -CollectAll -CustomLogs "Workstations" | Out-String).Trim()
+	$result = (Start-EnhancedInventory -Uri $AzureFunctionURL -CollectAll -CustomLogs "Workstations" -AllowVendorDownloads:("$AllowVendorDownloads" -eq "True") | Out-String).Trim()
 	Write-Output $result
 
 	if ([string]::IsNullOrWhiteSpace($result)) {

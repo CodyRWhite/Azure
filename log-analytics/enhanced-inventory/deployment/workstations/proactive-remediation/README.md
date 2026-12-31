@@ -20,7 +20,8 @@ Set-up steps, configuration values and the security notes are in [../../README.m
 ## Configure
 
 - `Detection.ps1`: `$CompanyName`, `$IntervalHours`
-- `Remediation.ps1`: `$CompanyName`, `$AzureFunctionURL`, `$ModulePackageUrl`, `$ModulePackageSha256`
+- `Remediation.ps1`: `$CompanyName`, `$AzureFunctionURL`, `$ModulePackageUrl`, `$ModulePackageSha256`, and `$AllowVendorDownloads` if you
+  want Dell BIOS settings and HP dock firmware (see [what it changes](../../../module/README.md#changes-the-module-makes-on-a-device))
 
 `$CompanyName` must be the same in both. While a placeholder is left, both scripts exit 1 with a message that names
 the value; the remediation then changes nothing.

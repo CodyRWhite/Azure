@@ -4,8 +4,8 @@
     Severity     = @("Error", "Warning")
 
     ExcludeRules = @(
-        # Collectors that install/import vendor modules (Initialize-HPCMSL /
-        # Initialize-DellBIOSProvider) are intentionally non-ShouldProcess helpers.
+        # Collectors that install/import vendor modules (Initialize-VendorModule)
+        # are intentionally non-ShouldProcess helpers.
         "PSUseShouldProcessForStateChangingFunctions",
 
         # The CMTrace logger and some collectors intentionally write to the host /

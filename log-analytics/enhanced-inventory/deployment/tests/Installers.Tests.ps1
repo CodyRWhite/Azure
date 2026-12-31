@@ -92,4 +92,49 @@ Describe "A failed upgrade on <Name>" -ForEach $script:Installers {
     }
 }
 
+Describe "Vendor downloads in <Name>" -ForEach @(
+    @{ Name = "the remediation"; File = "workstations/proactive-remediation/Remediation.ps1" }
+    @{ Name = "the scheduled task"; File = "workstations/scheduled-task/ScheduledTask.ps1" }
+) {
+    BeforeAll {
+        $script:Source = Get-Content -Raw -LiteralPath (Join-Path $script:Root $File)
+        $script:Ast = [System.Management.Automation.Language.Parser]::ParseInput($script:Source, [ref]$null, [ref]$null)
+
+        function Get-PassedValue {
+            # What Start-EnhancedInventory gets for a value in the CONFIGURATION block.
+            param($Value)
+            $call = @($script:Ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq "Start-EnhancedInventory" }, $true))
+            $call.Count | Should -Be 1
+            $expand = $script:Ast.Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq "Expand-PayloadToken" }, $true)
+            $text = $call[0].Extent.Text
+            if ($expand) {
+                . ([scriptblock]::Create($expand.Extent.Text))
+                $tokens = $script:Ast.Find({ param($node) $node -is [System.Management.Automation.Language.AssignmentStatementAst] -and "$($node.Left)" -eq '$payloadTokens' }, $true)
+                $AllowVendorDownloads = $Value
+                $payloadTokens = $null
+                . ([scriptblock]::Create($tokens.Extent.Text))
+                $text = Expand-PayloadToken -Text $text -Token $payloadTokens
+                Remove-Variable -Name AllowVendorDownloads
+            }
+            else { $AllowVendorDownloads = $Value }
+            function Start-EnhancedInventory { param($Uri, [switch]$CollectAll, $CustomLogs, [switch]$AllowVendorDownloads) [bool]$AllowVendorDownloads }
+            & ([scriptblock]::Create($text))
+        }
+    }
+
+    It "are off in the CONFIGURATION block" {
+        $block = [regex]::Match($script:Source, "(?s)#region CONFIGURATION.*?#endregion CONFIGURATION").Value
+        $block | Should -Match '(?m)^\$AllowVendorDownloads = \$false$'
+    }
+
+    It "reach the agent as <Expected> for the value <Value>" -ForEach @(
+        @{ Value = $false; Expected = $false }
+        @{ Value = $true; Expected = $true }
+        @{ Value = "false"; Expected = $false }
+        @{ Value = ""; Expected = $false }
+    ) {
+        Get-PassedValue -Value $Value | Should -Be $Expected
+    }
+}
+
 AfterAll { Remove-Variable -Name EIUnregistered, EIRegistered -Scope Global -ErrorAction SilentlyContinue }

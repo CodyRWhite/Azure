@@ -64,7 +64,7 @@ Describe "Exports" {
         Get-Command -Module EnhancedInventory -Name $_ -ErrorAction SilentlyContinue | Should -Not -BeNullOrEmpty
     }
 
-    It "does NOT export private helper <_>" -ForEach @("Write-Log", "Get-DeviceContext", "Send-Logs", "Initialize-HPCMSL", "Initialize-DellBIOSProvider") {
+    It "does NOT export private helper <_>" -ForEach @("Write-Log", "Get-DeviceContext", "Send-Logs", "Initialize-HPCMSL", "Initialize-DellBIOSProvider", "Initialize-VendorModule") {
         Get-Command -Module EnhancedInventory -Name $_ -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
     }
 }

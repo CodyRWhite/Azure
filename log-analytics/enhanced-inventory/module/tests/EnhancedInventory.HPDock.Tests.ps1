@@ -144,7 +144,7 @@ Describe "Get-HPDockUpdateDetails working folder" -Skip:$script:NotWindows {
 
         It "downloads, extracts and runs only inside a new folder, then removes it" {
             $run = InModuleScope EnhancedInventory {
-                $result = Get-HPDockUpdateDetails -BypassHPCMSL
+                $result = Get-HPDockUpdateDetails -AllowVendorDownloads -BypassHPCMSL
                 [pscustomobject]@{ Result = $result; Made = $script:MadeFolders; Started = $script:Started; Downloads = $script:Downloads }
             }
 
@@ -163,7 +163,7 @@ Describe "Get-HPDockUpdateDetails working folder" -Skip:$script:NotWindows {
             $result = InModuleScope EnhancedInventory -Parameters @{ Code = $Code } {
                 param($Code)
                 $script:CheckExitCode = $Code
-                Get-HPDockUpdateDetails -BypassHPCMSL
+                Get-HPDockUpdateDetails -AllowVendorDownloads -BypassHPCMSL
             }
 
             $result.Dock | Should -Be "HP USB-C Dock G5"
@@ -175,7 +175,7 @@ Describe "Get-HPDockUpdateDetails working folder" -Skip:$script:NotWindows {
 
         It "downloads over HTTPS from HP" {
             $uris = InModuleScope EnhancedInventory {
-                $null = Get-HPDockUpdateDetails -BypassHPCMSL
+                $null = Get-HPDockUpdateDetails -AllowVendorDownloads -BypassHPCMSL
                 $script:Uris
             }
             @($uris) | Should -Be @("https://ftp.hp.com/pub/softpaq/sp165501-166000/sp165907.exe")
@@ -191,7 +191,7 @@ Describe "Get-HPDockUpdateDetails working folder" -Skip:$script:NotWindows {
                 param($Status, $Subject)
                 $script:FakeSignature = [pscustomobject]@{ Status = $Status; SignerCertificate = $(if ($Subject) { [pscustomobject]@{ Subject = $Subject } }) }
                 Mock Get-AuthenticodeSignature { $script:FakeSignature }
-                $result = Get-HPDockUpdateDetails -BypassHPCMSL -ErrorAction SilentlyContinue
+                $result = Get-HPDockUpdateDetails -AllowVendorDownloads -BypassHPCMSL -ErrorAction SilentlyContinue
                 [pscustomobject]@{ Result = $result; Made = $script:MadeFolders; Started = $script:Started }
             }
             $run.Result | Should -Be -1
@@ -202,7 +202,7 @@ Describe "Get-HPDockUpdateDetails working folder" -Skip:$script:NotWindows {
         It "removes the folder when the download fails" {
             $run = InModuleScope EnhancedInventory {
                 Mock Invoke-WebRequest { throw "offline" }
-                $result = Get-HPDockUpdateDetails -BypassHPCMSL -ErrorAction SilentlyContinue
+                $result = Get-HPDockUpdateDetails -AllowVendorDownloads -BypassHPCMSL -ErrorAction SilentlyContinue
                 [pscustomobject]@{ Result = $result; Made = $script:MadeFolders; Started = $script:Started }
             }
 
@@ -215,7 +215,7 @@ Describe "Get-HPDockUpdateDetails working folder" -Skip:$script:NotWindows {
         It "removes the folder when a tool cannot be started" {
             $made = InModuleScope EnhancedInventory {
                 Mock Start-Process { throw "blocked" }
-                try { $null = Get-HPDockUpdateDetails -BypassHPCMSL -ErrorAction SilentlyContinue } catch { Write-Verbose "expected: $_" }
+                try { $null = Get-HPDockUpdateDetails -AllowVendorDownloads -BypassHPCMSL -ErrorAction SilentlyContinue } catch { Write-Verbose "expected: $_" }
                 $script:MadeFolders
             }
 
@@ -228,7 +228,7 @@ Describe "Get-HPDockUpdateDetails working folder" -Skip:$script:NotWindows {
         $run = InModuleScope EnhancedInventory {
             Mock Test-AdministratorRole { $false }
             Mock New-ProtectedFolder { throw "not expected" }
-            $result = Get-HPDockUpdateDetails -BypassHPCMSL -ErrorAction SilentlyContinue
+            $result = Get-HPDockUpdateDetails -AllowVendorDownloads -BypassHPCMSL -ErrorAction SilentlyContinue
             [pscustomobject]@{ Result = $result; Started = $script:Started; Downloads = $script:Downloads }
         }
 

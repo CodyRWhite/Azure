@@ -32,8 +32,8 @@ docks, in tables that you can query. It covers Windows workstations, and Windows
   the right IDs. It never returns inventory. See [What the Trust Gates Prove](function-app/README.md#what-the-trust-gates-prove).
 - **The agent runs as SYSTEM or root.** It only loads a module package with the SHA-256 value that you configured.
 - **It collects personal data:** account names, last sign-ins, serial numbers, and IP and MAC addresses.
-- **Some collectors do more than read.** On Dell devices, and with an HP dock, the agent installs a vendor module from the
-  PowerShell Gallery. See [Changes the Module Makes on a Device](module/README.md#changes-the-module-makes-on-a-device).
+- **Vendor downloads are off.** Dell BIOS settings and HP dock firmware need a vendor module or package that the agent only fetches
+  when you allow it. See [Changes the Module Makes on a Device](module/README.md#changes-the-module-makes-on-a-device).
 
 ## Tests
 

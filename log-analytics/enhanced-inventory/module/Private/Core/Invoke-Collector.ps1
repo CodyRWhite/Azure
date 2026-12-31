@@ -35,7 +35,7 @@ function Invoke-Collector {
 
     .PARAMETER Results
         Optional ArrayList the function appends a per-collector status record to
-        (Name, LogName, Status, RowCount, ElapsedMs, Error). Start-EnhancedInventory
+        (Name, LogName, Status, RowCount, ElapsedMs, Error, Note). Start-EnhancedInventory
         uses this to build the CollectionMetadata run-health record.
 
     .OUTPUTS
@@ -74,6 +74,7 @@ function Invoke-Collector {
     $status = "NoData"
     $rowCount = 0
     $errorText = ""
+    $script:EnhancedInventoryCollectorNote = ""   # Set-CollectorNote fills it
     $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
 
     try {
@@ -104,6 +105,7 @@ function Invoke-Collector {
                     "RowCount"  = $rowCount
                     "ElapsedMs" = [int]$stopwatch.ElapsedMilliseconds
                     "Error"     = $errorText
+                    "Note"      = "$script:EnhancedInventoryCollectorNote"
                 })
         }
     }

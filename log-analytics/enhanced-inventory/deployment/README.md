@@ -97,6 +97,7 @@ before it changes or contacts anything.
 | Version of the installer, shown in Add/Remove Programs | `$appVersion` (scheduled tasks) | - | `1.3.0.0` |
 | Support link | `$urlInfo` (scheduled tasks) | `COMPANY_SUPPORT_URL` | `https://support.contoso.com` |
 | Icon for Add/Remove Programs, optional | `$iconURL` (scheduled tasks) | - | empty: no icon |
+| Vendor downloads: install vendor modules, download HP dock firmware packages | `$AllowVendorDownloads` (workstations) | - | `$false`: off. See [what it changes](../module/README.md#changes-the-module-makes-on-a-device) |
 | Hours before a new upload is due | `$IntervalHours` (`proactive-remediation\Detection.ps1`) | - | `20` |
 
 - Use the **same company name in every script**, also in Detection and Cleanup. It must be valid as a Windows

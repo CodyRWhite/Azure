@@ -30,8 +30,8 @@ A timer function, `OemBiosCatalogCollector`, adds the latest vendor BIOS version
    not inventoried halfway through its setup.
 4. **Collect.** `Get-DeviceInventory` always runs first, because the others need its computer name. Each
    collector runs on its own: if one fails, the rest still run.
-5. **Record the run.** `CollectionMetadata` gets the agent version, duration, and the status, row count and
-   error of every collector. It is sent on every run, so you can see what went wrong without logs from the
+5. **Record the run.** `CollectionMetadata` gets the agent version, duration, and the status, row count,
+   error and note of every collector. It is sent on every run, so you can see what went wrong without logs from the
    device.
 6. **Send.** Everything goes out as one JSON document. Temporary failures are retried with a growing delay.
 
@@ -51,6 +51,9 @@ A timer function, `OemBiosCatalogCollector`, adds the latest vendor BIOS version
 
 The hardware collectors decide for themselves whether they apply, and return nothing if not. There is one
 table per subject, not one per vendor.
+
+The Dell BIOS settings and the firmware of HP docks need a module or package from the vendor. The agent only installs or
+downloads those with [`-AllowVendorDownloads`](../module/README.md#changes-the-module-makes-on-a-device), which is off by default.
 
 ## Windows and Linux
 

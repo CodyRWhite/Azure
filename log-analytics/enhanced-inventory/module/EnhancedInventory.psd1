@@ -91,6 +91,9 @@ Based on MSEndpointMgr's "Enhanced Inventory"; HP collectors derive from Gary Bl
 1.3.0
   - Environment variables are recorded by name only. Start-EnhancedInventory
     -IncludeEnvironmentValues records the values too.
+  - Nothing is installed from the PowerShell Gallery or downloaded from a vendor, unless
+    Start-EnhancedInventory runs with -AllowVendorDownloads. The trust setting of the
+    gallery is never changed.
   - A stopped firewalld is reported as Disabled.
   - New built-in download addresses for HP dock firmware packages.
 

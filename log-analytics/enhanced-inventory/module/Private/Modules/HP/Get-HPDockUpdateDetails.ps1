@@ -36,6 +36,10 @@ function Get-HPDockUpdateDetails {
      .Parameter CMPackage [Switch]
       Skips using HPCMSL or downloading the Firmware.  Looks for the Firmware Package Content in CCMCache when using a Task Sequence - HPDOCK TS variable
      
+     .Parameter AllowVendorDownloads [Switch]
+      Allows the download of the firmware package from HP. Without it (and without CMPackage) the function returns nothing
+      and does nothing.
+
      .Parameter Update [Switch]
       by default, the script does a Check of the installed firmware. The -Update switch enables the script to execute
       a firmware update if one is needed
@@ -119,12 +123,18 @@ function Get-HPDockUpdateDetails {
         [switch]$BypassHPCMSL,
         [switch]$Transcript,
         [switch]$Update,
-        [switch]$Stage
+        [switch]$Stage,
+        [switch]$AllowVendorDownloads
         #[switch]$DebugOut
         
     ) # param
 
     $ScriptVersion = '23.09.07.03'
+
+    if (-not ($AllowVendorDownloads -or $CMPackage)) {
+        Write-Log -Message "Vendor downloads are not allowed (-AllowVendorDownloads); the HP dock firmware was not checked." -Component "Get-HPDockUpdateDetails"
+        return
+    }
 
     # check for CMSL
     if ($CMPackage -ne $true) {

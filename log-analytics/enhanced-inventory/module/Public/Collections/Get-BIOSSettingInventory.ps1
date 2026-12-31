@@ -8,7 +8,7 @@ function Get-BIOSSettingInventory {
         matching vendor enrichment helper, so one BIOSSettingInventory table covers the
         whole fleet (no separate per-vendor BIOS tables):
           * HP     -> Get-HPBIOSDetail     (HP_BIOSSetting WMI)
-          * Dell   -> Get-DellBIOSDetail    (DellSmbios PSDrive; ensures DellBIOSProvider)
+          * Dell   -> Get-DellBIOSDetail    (DellSmbios PSDrive; needs DellBIOSProvider)
           * Lenovo -> Get-LenovoBIOSDetail  (Lenovo_BiosSetting WMI)
 
         Each record carries:
@@ -32,6 +32,10 @@ function Get-BIOSSettingInventory {
         Entra tenant id.
     .PARAMETER ComputerName
         Local computer name (supplied by the orchestrator).
+
+    .PARAMETER AllowVendorDownloads
+        Dell only: allow the installation or update of DellBIOSProvider from the PowerShell
+        Gallery. Without it, the module is used when it is already installed.
 
     .OUTPUTS
         System.Collections.Generic.List[PSObject] with a single BIOS record, or $null.
@@ -64,7 +68,11 @@ function Get-BIOSSettingInventory {
 
         [Parameter(Mandatory, ParameterSetName = "Endpoint", Position = 5)]
         [string]
-        $ComputerName
+        $ComputerName,
+
+        [Parameter()]
+        [switch]
+        $AllowVendorDownloads
     )
 
     # --- Platform guard --------------------------------------------------------
@@ -96,7 +104,7 @@ function Get-BIOSSettingInventory {
     $detailSource = "None"
     switch -Wildcard ($manufacturer) {
         { $_ -match "HP|Hewlett" } { $detail = Get-HPBIOSDetail; $detailSource = "HP_BIOSSetting"; break }
-        "*Dell*" { $detail = Get-DellBIOSDetail; $detailSource = "DellSmbios"; break }
+        "*Dell*" { $detail = Get-DellBIOSDetail -AllowVendorDownloads:$AllowVendorDownloads; $detailSource = "DellSmbios"; break }
         "*Lenovo*" { $detail = Get-LenovoBIOSDetail; $detailSource = "Lenovo_BiosSetting"; break }
         "*Microsoft*" { $detail = Get-SurfaceBIOSDetail; $detailSource = "Surface firmware (PnP)"; break }
         default { $detail = $null }

@@ -97,8 +97,8 @@ Install-Module Microsoft.Graph.Authentication, Microsoft.Graph.Applications -Sco
 ./function-app/Deploy/Add-MSIGraphPermissions.ps1 -TenantID $tenant -FunctionAppName $app -UseDeviceCode
 ```
 
-The script shows a code to sign in with. It gives the app `Device.Read.All` and nothing else. It can take hours until the permission works. Until then, uploads from
-workstations fail with HTTP 500.
+The script shows a code to sign in with. It gives the app `Device.Read.All` and nothing else. It can take hours until the
+permission works. Until then, uploads from workstations fail with HTTP 500.
 
 ## 3. Publish the Function Code
 
@@ -154,11 +154,11 @@ Local users can read the address on the device, so keep secrets out of the packa
 
 A device that joined Entra ID less than a day ago sends nothing yet. That keeps half-finished setups out of the tables.
 
-> [!IMPORTANT]
-> On Dell devices, and on devices with an HP dock, the agent installs a vendor module from the PowerShell Gallery and marks the gallery
-> as trusted. With an HP dock it also downloads HP's firmware package on each run, to read versions. It doesn't update firmware. If
-> you don't want this, replace `-CollectAll` in `Remediation.ps1` with the
-> [collectors that you want](../log-analytics/enhanced-inventory/module/README.md#parameters-of-start-enhancedinventory).
+**Dell BIOS settings and HP docks need a yes from you.** By default the agent installs and downloads nothing from the vendors, so
+Dell devices send no BIOS settings unless the `DellBIOSProvider` module is there already, and HP docks show no firmware version. To
+get both, set `$AllowVendorDownloads = $true` in the `CONFIGURATION` block of `Remediation.ps1`. The agent then installs the
+vendor's module from the PowerShell Gallery as SYSTEM, and with an HP dock it downloads HP's firmware package on each run, to read the
+versions. It doesn't update firmware, and it leaves the gallery's trust setting alone.
 
 ## 6. Check the Rows
 
@@ -177,11 +177,13 @@ The first rows of a new table can take a while. Then check that every collector 
 Workstations_CollectionMetadata_v2_CL
 | where TimeGenerated > ago(1d)
 | mv-expand Collector = CollectorResults
-| project TimeGenerated, ComputerName, Collector = tostring(Collector.Name), Status = tostring(Collector.Status), Error = tostring(Collector.Error)
+| project TimeGenerated, ComputerName, Collector = tostring(Collector.Name), Status = tostring(Collector.Status), Error = tostring(Collector.Error), Note = tostring(Collector.Note)
 ```
 
-`NoData` is fine for something that the device doesn't have, such as a dock. If all looks right, **widen the assignment in
-stages**: a pilot group with each of your device models first, and everybody after that.
+`NoData` is fine for something that the device doesn't have, such as a dock. `Note` says when a collector left something out because
+vendor downloads are off.
+
+If all looks right, **widen the assignment in stages**: a pilot group with each of your device models first, and everybody after that.
 
 ## 7. Add Your Servers
 
@@ -214,10 +216,11 @@ Whoever can write to the `installers` container can run code as SYSTEM or root o
 
 ## 8. Open the Workbooks
 
-They're in the resource group, and in the workspace under Workbooks. The main tables show a hash
-instead of device names until you choose Show Identifiers. BIOS compliance needs the BIOS catalog from the form. The coverage workbook
-compares with Intune, Entra ID and Defender data that this solution does **not** collect, so parts of it stay empty without
-those tables. The [workbooks' README](../log-analytics/enhanced-inventory/workbooks/README.md) says which ones.
+They're in the resource group, and in the workspace under Workbooks. The main tables show a hash instead of device names until you
+choose Show Identifiers. BIOS compliance needs the BIOS catalog from the form.
+
+The coverage workbook compares with Intune, Entra ID and Defender data that this solution does **not** collect, so parts of it stay
+empty without those tables. The [workbooks' README](../log-analytics/enhanced-inventory/workbooks/README.md) says which ones.
 
 ## Use It with the TOPdesk Asset Sync
 

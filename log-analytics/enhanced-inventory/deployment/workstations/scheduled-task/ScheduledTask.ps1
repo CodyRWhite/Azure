@@ -28,6 +28,9 @@ $ModulePackageSha256 = "00000000000000000000000000000000000000000000000000000000
 $appVersion = "1.3.0.0"                       # raise it with every change here (also a new module package): devices then install again
 $urlInfo = "https://support.example.com"      # support link shown in Add/Remove Programs
 $iconURL = ""                                 # optional: HTTPS address of an .ico for Add/Remove Programs; empty = no icon
+# $true lets the agent install vendor modules from the PowerShell Gallery (Dell BIOS settings, HP docks) and
+# download HP's dock firmware package on every run, to read versions. $false: nothing is installed or downloaded.
+$AllowVendorDownloads = $false
 #endregion CONFIGURATION
 
 # Fixed names. The Cleanup remediation looks for these: change them in both places or not at all.
@@ -87,6 +90,7 @@ $payloadTokens = [ordered]@{
 	"__TASKNAME__"      = $schtaskName
 	"__PRODUCTCODE__"   = $productCode
 	"__REGMARKER__"     = $RegMarker
+	"__VENDORDOWNLOADS__" = $AllowVendorDownloads
 }
 
 # Functions used by this installer and by the saved inventory script.
@@ -339,7 +343,7 @@ $EnhancedInventory = {
 		Remove-OldModule -ModuleRoot $ModuleRoot -Keep $ModulePath
 		Write-Output "Module: $(Split-Path -Path $ModulePath -Leaf)"
 
-		$result = (Start-EnhancedInventory -Uri $AzureFunctionURL -CollectAll -CustomLogs "Workstations" | Out-String).Trim()
+		$result = (Start-EnhancedInventory -Uri $AzureFunctionURL -CollectAll -CustomLogs "Workstations" -AllowVendorDownloads:('__VENDORDOWNLOADS__' -eq 'True') | Out-String).Trim()
 		Write-Output $result
 
 		# Record a success marker (and skip it on failure so problems stay visible).

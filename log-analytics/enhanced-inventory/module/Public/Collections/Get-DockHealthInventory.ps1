@@ -38,6 +38,10 @@ function Get-DockHealthInventory {
     .PARAMETER ComputerName
         Local computer name (supplied by the orchestrator).
 
+    .PARAMETER AllowVendorDownloads
+        HP only: allow the HPCMSL installation and the download of HP's dock firmware package.
+        Without it, the firmware fields of an HP dock are "NA".
+
     .OUTPUTS
         System.Collections.ArrayList of per-dock PSObjects, or $null.
 
@@ -68,7 +72,11 @@ function Get-DockHealthInventory {
 
         [Parameter(Mandatory, ParameterSetName = "Endpoint", Position = 5)]
         [string]
-        $ComputerName
+        $ComputerName,
+
+        [Parameter()]
+        [switch]
+        $AllowVendorDownloads
     )
 
     # --- Platform guard --------------------------------------------------------
@@ -142,7 +150,7 @@ function Get-DockHealthInventory {
         # Microsoft Surface dock firmware surfaces through the PnP Firmware class, so the
         # cross-vendor DriverVersion already captures it; no separate helper is needed.
         $detail = switch ($vendor) {
-            "HP" { Get-HPDockDetail }
+            "HP" { Get-HPDockDetail -AllowVendorDownloads:$AllowVendorDownloads }
             "Dell" { Get-DellDockDetail -ProductName $friendlyName -DeviceId $deviceId }
             "Lenovo" { Get-LenovoDockDetail -ProductName $friendlyName -DeviceId $deviceId }
             default { $null }

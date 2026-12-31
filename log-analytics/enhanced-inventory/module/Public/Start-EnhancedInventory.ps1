@@ -68,6 +68,12 @@ function Start-EnhancedInventory {
         Also record the values of environment variables. Off by default, because values can hold
         passwords, keys and connection strings; without it only the names are recorded.
 
+    .PARAMETER AllowVendorDownloads
+        Allow the vendor collectors to install modules from the PowerShell Gallery and to
+        download HP's dock firmware package. Off by default, also with -CollectAll: Dell BIOS
+        settings are then only read when DellBIOSProvider is already installed, and the firmware
+        version of an HP dock is not read.
+
     .PARAMETER CollectServicesInventory
         Collect the Windows service list and dependency graph.
 
@@ -137,6 +143,10 @@ function Start-EnhancedInventory {
         [Parameter()]
         [switch]
         $IncludeEnvironmentValues,
+
+        [Parameter()]
+        [switch]
+        $AllowVendorDownloads,
 
         [Parameter()]
         [switch]
@@ -373,7 +383,7 @@ function Start-EnhancedInventory {
 
     # Dock detection (PnP) - HP/Dell/Lenovo/generic docks.
     if ($CollectDockHealthInventory) {
-        Invoke-Collector -Name "DockHealthInventory" -LogName $DockHealthLogName -PayLoad $LogPayLoad -Results $CollectorResults -Collector { Get-DockHealthInventory @ManagedDeviceInfo }
+        Invoke-Collector -Name "DockHealthInventory" -LogName $DockHealthLogName -PayLoad $LogPayLoad -Results $CollectorResults -Collector { Get-DockHealthInventory @ManagedDeviceInfo -AllowVendorDownloads:$AllowVendorDownloads }
     }
 
     # Platform security posture (Secure Boot / TPM / VBS / Credential Guard / BIOS password).
@@ -385,7 +395,7 @@ function Start-EnhancedInventory {
     # self-gates on physical client hardware (skips VMs/servers), and dispatches to the
     # matching vendor helper (HP/Dell/Lenovo), so one table covers every vendor.
     if ($CollectBIOSSettingInventory) {
-        Invoke-Collector -Name "BIOSSettingInventory" -LogName $BIOSSettingLogName -PayLoad $LogPayLoad -Results $CollectorResults -Collector { Get-BIOSSettingInventory @ManagedDeviceInfo }
+        Invoke-Collector -Name "BIOSSettingInventory" -LogName $BIOSSettingLogName -PayLoad $LogPayLoad -Results $CollectorResults -Collector { Get-BIOSSettingInventory @ManagedDeviceInfo -AllowVendorDownloads:$AllowVendorDownloads }
     }
 
     # Collection metadata - run-health record built from the collector results above,

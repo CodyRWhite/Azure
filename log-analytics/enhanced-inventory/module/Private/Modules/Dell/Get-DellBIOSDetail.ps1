@@ -5,7 +5,8 @@ function Get-DellBIOSDetail {
 
     .DESCRIPTION
         Vendor enrichment helper invoked by Get-BIOSSettingInventory on Dell hardware.
-        Ensures DellBIOSProvider is available (Initialize-DellBIOSProvider), reads every
+        Uses DellBIOSProvider when it is installed, or installs it with -AllowVendorDownloads
+        (Initialize-DellBIOSProvider), reads every
         attribute from the "DellSmbios:" PSDrive, and returns:
           * Curated     - normalized cross-vendor fields (same keys as the HP/Lenovo
                           helpers) so the shared table has consistent columns, and
@@ -14,6 +15,9 @@ function Get-DellBIOSDetail {
         Returns $null when DellBIOSProvider is unavailable or the DellSmbios drive is
         absent (non-Dell hardware).
 
+    .PARAMETER AllowVendorDownloads
+        Allow the installation or update of DellBIOSProvider from the PowerShell Gallery.
+
     .OUTPUTS
         PSCustomObject { Curated = @{...}, AllSettings = @({Name,Value}) } or $null.
 
@@ -21,9 +25,13 @@ function Get-DellBIOSDetail {
         Author : Enhanced Inventory contributors. Requires DellBIOSProvider.
     #>
     [CmdletBinding()]
-    param ()
+    param (
+        [Parameter()]
+        [switch]
+        $AllowVendorDownloads
+    )
 
-    if (-not (Initialize-DellBIOSProvider)) {
+    if (-not (Initialize-DellBIOSProvider -AllowVendorDownloads:$AllowVendorDownloads)) {
         return $null
     }
     if (-not (Test-Path -Path "DellSmbios:\" -ErrorAction SilentlyContinue)) {
